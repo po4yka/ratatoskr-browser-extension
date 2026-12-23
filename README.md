@@ -42,9 +42,7 @@ Routing is performed through `ratatoskr-platform`; the extension never connects 
 
 - explicit "Save to Ratatoskr" action;
 - capture of the current canonical URL;
-- optional selected text;
-- optional user note;
-- optional tags or collection selection;
+- optional selected text, note, tags or collection (see [Project status](#project-status));
 - source-platform detection as a routing hint;
 - registered-device authentication;
 - idempotent submission through the public Edge API;
@@ -55,57 +53,56 @@ Routing is performed through `ratatoskr-platform`; the extension never connects 
 
 ## Explicit capture model
 
-The extension sends only data the user deliberately chooses:
+The extension sends only data the user deliberately chooses. `POST /v1/captures` takes the URL with
+an `Idempotency-Key` header, and a social permalink adds its provenance:
 
 ```json
 {
-  "canonical_url": "https://example.com/article",
-  "captured_at": "2026-08-17T10:30:00+04:00",
-  "source": "browser_extension",
-  "selected_text": "Optional user selection",
-  "note": "Optional note",
-  "collection_ids": ["..."]
+  "url": "https://x.com/example/status/1",
+  "social": {
+    "provider": "x",
+    "acquisition": "browser_extension",
+    "captured_at": "2026-08-17T06:30:00Z",
+    "saved_authority": "explicit_user_capture"
+  }
 }
 ```
 
-A click on the toolbar action, context-menu command, or keyboard shortcut creates capture intent. Merely visiting a page does nothing.
+A click on the toolbar action or a context-menu command creates capture intent. Merely visiting a page does nothing.
 
-## Proposed extension architecture
+## Repository structure
 
 ```text
 ratatoskr-browser-extension/
-├── apps/
-│   └── extension/
-│       ├── manifest
-│       ├── background service worker
-│       ├── popup
-│       ├── options
-│       ├── content scripts
-│       └── assets
-├── packages/
-│   ├── api-client/
-│   ├── capture-model/
-│   ├── storage/
+├── src/
+│   ├── manifests/    # base, Chromium and Firefox manifests
+│   ├── background/   # service worker, context menus, options and GitHub runtimes
+│   ├── popup/
+│   ├── options/
+│   ├── protocol/     # typed messages between the extension contexts
+│   ├── auth/         # pairing, credential store, revocation
+│   ├── capture/      # drafts, Platform client, operation tracking
+│   ├── github/       # repository preview and actions
+│   ├── queue/        # durable queue and retry alarm
+│   ├── content/      # message handler; no content script is registered
+│   ├── i18n/ and _locales/
 │   └── ui/
-├── e2e/
-└── tooling/
+├── tests/
+├── scripts/          # build, packaging, store and smoke commands
+├── store/            # listing source
+├── assets/
+└── docs/
 ```
 
-The initial implementation should target a modern Chromium Manifest V3 environment, while keeping browser-specific APIs behind narrow adapters so Firefox support can be evaluated later.
+One source tree builds a Chromium and a Firefox Manifest V3 target from the same permission baseline.
 
 ## Capture surfaces
 
 ### Toolbar popup
 
-The popup may expose:
-
-- detected source type;
-- canonical URL preview;
-- note field;
-- collection/tag selectors;
-- save action;
-- operation status;
-- open-in-Ratatoskr action.
+The popup shows the title, the URL and the selection state of the draft, the quick or tracked mode,
+the save action, the GitHub preview for a recognized repository, the operation status, a retry when
+Platform allows one, and the reader link after success.
 
 ### Context menu
 
@@ -119,25 +116,20 @@ Available commands:
 Save page to Ratatoskr
 Save selected text to Ratatoskr
 Save link to Ratatoskr
-Save GitHub repository
 ```
 
-Provider-specific actions remain explicit and are enabled only when the current URL matches a supported public shape.
+The GitHub actions are in the popup only, because each one needs a capability check or a
+confirmation. Provider-specific actions remain explicit and are enabled only when the current URL
+matches a supported public shape.
 
 ### Keyboard shortcut
 
-A configurable shortcut may open the capture popup. It must not submit content without a visible user action unless the user explicitly enables a one-step capture mode.
+Not built. A configurable shortcut may open the capture popup. It must not submit content without a visible user action unless the user explicitly enables a one-step capture mode.
 
 ## URL and page metadata
 
-The extension may collect lightweight browser-visible metadata:
-
-- `document.location.href`;
-- canonical link when present;
-- page title;
-- selected text;
-- current tab URL;
-- optional meta description as a hint.
+The extension reads the URL and the title of the current tab, the target of a chosen link, and the
+selected text of the selection command. It reads no other page content.
 
 This metadata is not treated as the authoritative extracted document. `ratatoskr-extractor` performs safe retrieval, canonical parsing, provenance, and quality validation on the server side.
 
@@ -236,13 +228,12 @@ Provider tokens are never delivered to the extension.
 Captures may occur while the local deployment is unavailable. The extension retains a bounded local queue containing:
 
 - capture ID and idempotency key;
-- URL and selected text;
-- note and local selection state;
+- the draft: URL, title, source page, and selected text of a selection capture;
 - created time;
-- retry count and last failure;
-- target Ratatoskr endpoint.
+- delivery mode, attempt count, next retry and terminal reason;
+- the accepted operation ID.
 
-Queue entries are encrypted or minimized as appropriate, size-bounded, visible to the user, and never silently discarded. Large files are out of scope for the initial extension and should use the web or mobile upload flow.
+Queue entries are size-bounded, visible to the user, and never silently discarded. They are stored in extension-local storage without encryption. An accepted entry keeps its draft, the selected text included, until the user clears the extension data. Large files are out of scope for the initial extension and should use the web or mobile upload flow.
 
 ## Permissions policy
 
@@ -252,7 +243,7 @@ Expected principles:
 
 - use `activeTab` for user-triggered page access;
 - request storage only for settings, queue, and device state;
-- request context-menu permissions only when the feature is enabled;
+- request the context-menu permission only for the three explicit save commands;
 - no `cookies` permission;
 - no browsing-history permission;
 - no web-request interception for credential capture;
@@ -382,3 +373,7 @@ missing credential names; local packaging success is never reported as store sig
 
 Implementation-plan items 1–10 now have code and focused tests. The exact local product gate remains
 documented in `DEVELOPMENT.md`; publication and composed smoke evidence are recorded separately.
+
+These parts of the documents are not built: notes, tags and collections, submission of the selected
+text and the title (the queue keeps them, but Platform gets only the URL and the social provenance),
+a keyboard shortcut, notifications and the badge, and a registered content script.

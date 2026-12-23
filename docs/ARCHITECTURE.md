@@ -1,6 +1,9 @@
 # Ratatoskr Browser Extension Architecture
 
-> Status: target architecture. This repository is in architecture bootstrap; the document defines the intended browser-extension components, capture flow, permissions, persistence, and security boundaries.
+> Status: target architecture, mostly implemented. The popup, the options page, the service worker,
+> pairing, the durable queue, operation tracking, the GitHub modes, and Chromium and Firefox packaging
+> exist. `README.md` (Project status) lists what is not built, such as notes, tags, keyboard commands,
+> notifications and a registered content script.
 
 ## 1. Purpose
 
@@ -50,27 +53,21 @@ ratatoskr-browser-extension/
 │   ├── popup/
 │   ├── options/
 │   ├── content/
-│   ├── shared/
-│   │   ├── domain/
-│   │   ├── api/
-│   │   ├── auth/
-│   │   ├── queue/
-│   │   ├── storage/
-│   │   └── telemetry/
-│   └── platform/
-│       ├── chromium/
-│       └── firefox/
+│   ├── protocol/
+│   ├── auth/
+│   ├── capture/
+│   ├── github/
+│   ├── queue/
+│   ├── i18n/, _locales/ and ui/
+│   └── manifests/
 ├── tests/
-│   ├── unit/
-│   ├── integration/
-│   └── e2e/
-├── manifests/
 ├── scripts/
+├── store/ and assets/
 ├── docs/
 └── package configuration
 ```
 
-UI framework and bundler may evolve, but capture domain, queue, API client, and browser-specific adapters remain separated.
+The bundler may change, but capture domain, queue, API client, and browser-specific adapters remain separated.
 
 ## 4. Runtime components
 
@@ -356,7 +353,7 @@ Representative calls:
 ```text
 POST /v1/devices/pair
 POST /v1/captures
-POST /v1/github/repositories
+     /v1/gh/...            repository preview and actions, proxied by Edge
 GET  /v1/operations/{id}
 GET  /v1/capabilities
 ```
@@ -574,7 +571,7 @@ complete catalog, not behavior-code changes.
 
 ### End-to-end
 
-Using Playwright or browser-extension harness:
+Target, with Playwright or a browser-extension harness. Today the tests run in Node with fakes:
 
 - capture ordinary article;
 - capture selected text;

@@ -6,11 +6,11 @@ references:
 context: |
   `ratatoskr-browser-extension` — The explicit browser capture client. It saves the current page, selected text, or a supported social/GitHub URL to a local Ratatoskr deployment without exposing provider passwords, session cookies or hidden browser APIs.
 
-  Stack: TypeScript, WebExtensions/Manifest V3, a minimal UI framework and build tool, browser storage APIs, the generated Platform API client, Web Crypto where needed, deterministic packaging for Chromium and Firefox-compatible targets.
+  Stack: TypeScript, WebExtensions/Manifest V3, esbuild and no UI framework, browser storage APIs, a hand-written Platform client with runtime validation, and deterministic packaging for Chromium and Firefox.
 
-  This repository holds no code yet. Its documents describe intent; a change here plans behaviour, and the first code arrives with its own ci.yml, its lint configuration carrying the size limits, and its tests.
+  Tests: Vitest in Node, as tests/*.test.ts with fakes for the browser APIs and Platform. `npm run test` runs them and ci.yml already does. No browser automation exists yet.
 
-  No product gate or .github/workflows/ci.yml exists yet. Current validation is `openspec validate --all --strict` and `openspec validate --archived`; the first scaffold adds its product command list and matching CI gate.
+  The gate command list is the fenced block in DEVELOPMENT.md. package.json, .github/workflows/ci.yml and that list are one list; a test and a step in ci.yml fail when they differ, so change them together.
 
   Development status, binding and overriding anything that plans otherwise: one version only — no v2, no version negotiation, no deprecation window; no database migrations — a schema change edits the schema definition in place; the product is Ratatoskr and never "Ratatoskr Next". Only the repository owner changes this status.
 
@@ -37,8 +37,8 @@ operations:
     guidance:
       - Run the new test before you write the implementation. Confirm it fails for the reason the
         task states, and not for a compile error or a typo.
-      - Run `openspec validate --all --strict` and `openspec validate --archived`. Once the first
-        scaffold adds a product gate, also run the command list it records in DEVELOPMENT.md.
+      - Run `openspec validate --all --strict` and `openspec validate --archived`, and the command
+        list in this repository's DEVELOPMENT.md, before the change is complete.
       - Do not tick a task whose test has not been run.
   archive:
     guidance:

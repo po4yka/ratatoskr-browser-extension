@@ -1,10 +1,10 @@
 # Developing Ratatoskr Browser Extension
 
 > Status: Implemented  
-> Last reviewed: 2026-08-28
+> Last reviewed: 2026-12-23
 
-The first scaffold exists: a Manifest V3 project with stubbed service-worker, popup, and options
-surfaces, lint/typecheck/test/build tooling, a strict extension-pages CSP, deterministic Chromium
+The repository holds a Manifest V3 project with service-worker, popup, and options surfaces,
+lint/typecheck/test/build tooling, a strict extension-pages CSP, deterministic Chromium
 and Firefox MV3 packaging verified by golden and archive-smoke tests, deterministic store
 listing generation, and `.github/workflows/ci.yml` running the gate below.
 Device pairing, authenticated URL-only Platform capture submission, and operation polling are
@@ -12,9 +12,12 @@ implemented. Explicitly staged capture drafts are persisted in a bounded local q
 idempotency and MV3 retry recovery. Quick save returns after durable queueing; tracked save stores
 the accepted operation ID and recovers polling after worker restart.
 
-## Intended toolchain
+## Toolchain
 
-TypeScript, WebExtensions/Manifest V3, a minimal UI framework/build tool, browser storage APIs, generated Platform API client, Web Crypto where needed, unit/browser automation tests, lint/typecheck, and deterministic packaging for Chromium and Firefox-compatible targets where feasible.
+TypeScript 6 without a UI framework, esbuild through `scripts/build.mjs`, Vitest, ESLint with
+`typescript-eslint`, and `web-ext lint` for the Firefox target. The Platform client in `src/capture/`,
+`src/auth/` and `src/github/` is hand-written with runtime validation; no generated client exists. The
+tests run in Node against the sources and the packages. There is no browser automation yet.
 
 ## Code size limits
 
@@ -23,7 +26,7 @@ TypeScript, WebExtensions/Manifest V3, a minimal UI framework/build tool, browse
 complexity, and parameter count, all at severity `error`. The values are the fleet TypeScript
 standard from that document; raising one is a measured change recorded there, never a silent bump.
 
-`ratatoskr-workspace/docs/QUALITY_GATES.md` holds the numbers the repositories with code use today, the command that measured each one, and the limits that were rejected with the reason. Read it before you choose numbers, then measure this tree. Each limit is set at the worst case the tree already has, so that the check fails on a regression and not on work that has not been done yet.
+`ratatoskr-workspace/docs/QUALITY_GATES.md` holds the numbers that the repositories use, the command that measured each one, and the limits that were rejected with the reason.
 
 ## Workflow
 
@@ -33,14 +36,14 @@ standard from that document; raising one is a measured change recorded there, ne
 4. Persist queue state before network work and use idempotency.
 5. Test service-worker suspension/restart, hostile pages/messages, permission changes, offline retry, and data clearing.
 
-The first scaffold PR must document exact install/build/typecheck/test/package/load-unpacked commands. No provider cookie or password is ever required.
+No provider cookie or password is ever required.
 
 ## Commands
 
 Install once per clone (Node LTS line pinned by `.nvmrc`):
 
 ```bash
-npm ci --frozen-lockfile
+npm ci
 ```
 
 `.npmrc` pins `registry=https://registry.npmjs.org/` and `package-lock.json` resolves every package from that public registry, so `npm ci` works on any machine without a mirror or credentials; `tests/lockfile-registry.test.ts` fails on any other `resolved` host. A package-manager wrapper that rewrites registry URLs, such as an `npm` alias for the Safety CLI, will put its mirror back into the lockfile when you run `npm install`, so regenerate the lockfile with the unwrapped `npm` binary.
@@ -67,7 +70,7 @@ evidence are documented in `docs/RELEASE.md` and are distinct from the local pro
 The Firefox target requires Firefox 142 or later so its optional-origin and data-collection
 declarations are understood by both desktop and Android manifest validators.
 
-`tests/gate-parity.test.ts` compares this command list with `package.json`, so the two cannot drift apart silently.
+`tests/gate-parity.test.ts` compares this command list with `package.json`, and a step in `ci.yml` compares it with the workflow, so the three cannot drift apart silently. `ci.yml` also runs `npm audit --omit=dev --audit-level=high`.
 
 ## What a clone needs before you plan a change
 
