@@ -33,13 +33,18 @@ const captureMenus: readonly MenuDefinition[] = [
   { contexts: ['selection'], id: 'capture-selection', title: 'Save selected text to Ratatoskr' },
 ];
 
-export function registerCaptureContextMenus(
-  api: ContextMenusApi,
-  onStaged: (state: DraftState) => void,
-): void {
+// The browser keeps the entries while the worker is stopped, so they are created on installation only.
+export function createCaptureMenuEntries(api: Pick<ContextMenusApi, 'create'>): void {
   for (const menu of captureMenus) {
     api.create(menu);
   }
+}
+
+// The browser does not keep a listener, so this runs synchronously at every start of the worker.
+export function listenForCaptureMenus(
+  api: Pick<ContextMenusApi, 'onClicked'>,
+  onStaged: (state: DraftState) => void,
+): void {
   api.onClicked.addListener((info, tab) => {
     const input = draftInputForMenu(info, tab);
     if (input === undefined) {

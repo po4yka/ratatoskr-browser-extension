@@ -70,8 +70,46 @@ class FakeBrowser {
   }
 }
 
+function queuedUrls(browser: FakeBrowser): readonly string[] {
+  const snapshot = browser.storage.get('durableCaptureQueue') as { items: { draft: { url: string } }[] } | undefined;
+  return snapshot?.items.map((item) => item.draft.url) ?? [];
+}
+
 beforeEach(() => vi.stubGlobal('fetch', async () => { throw new Error('offline'); }));
 afterEach(() => vi.unstubAllGlobals());
+
+describe('service worker restart', () => {
+  it('queues a menu capture in a worker that starts again without an install event', async () => {
+    const browser = new FakeBrowser();
+    await browser.startWorker();
+    browser.dispatch('runtime.onInstalled', { reason: 'install' });
+    expect([...browser.menus.keys()]).toEqual(['capture-page', 'capture-link', 'capture-selection']);
+
+    await browser.startWorker();
+    browser.dispatch('contextMenus.onClicked', { menuItemId: 'capture-page' }, page);
+
+    await vi.waitFor(() => expect(queuedUrls(browser)).toEqual([page.url]));
+  });
+
+  it('queues one capture for one click in the worker that also saw the install event', async () => {
+    const browser = new FakeBrowser();
+    await browser.startWorker();
+    browser.dispatch('runtime.onInstalled', { reason: 'install' });
+    browser.dispatch('contextMenus.onClicked', { menuItemId: 'capture-page' }, page);
+
+    await vi.waitFor(() => expect(queuedUrls(browser)).toEqual([page.url]));
+    expect(browser.listenerCount('contextMenus.onClicked')).toBe(1);
+  });
+
+  it('registers every listener synchronously at each start', async () => {
+    const browser = new FakeBrowser();
+    await browser.startWorker();
+
+    for (const event of ['alarms.onAlarm', 'contextMenus.onClicked', 'runtime.onInstalled', 'runtime.onMessage']) {
+      expect(browser.listenerCount(event), event).toBe(1);
+    }
+  });
+});
 
 describe('options page in a tab', () => {
   const optionsTab = { id: 'extension-id', tab: { id: 7 }, url: optionsUrl };

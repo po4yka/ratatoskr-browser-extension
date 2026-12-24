@@ -30,7 +30,8 @@ interface TabContext {
 }
 
 interface ContextMenuApi {
-  registerCaptureContextMenus(api: ContextMenusApi, onStaged: (state: DraftState) => void): void;
+  createCaptureMenuEntries(api: ContextMenusApi): void;
+  listenForCaptureMenus(api: ContextMenusApi, onStaged: (state: DraftState) => void): void;
 }
 
 async function loadContextMenuApi(): Promise<ContextMenuApi> {
@@ -46,9 +47,10 @@ describe('capture context menus', () => {
       create: (definition) => created.push(definition),
       onClicked: { addListener: (listener) => (clickListener = listener) },
     };
-    const { registerCaptureContextMenus } = await loadContextMenuApi();
+    const { createCaptureMenuEntries, listenForCaptureMenus } = await loadContextMenuApi();
 
-    registerCaptureContextMenus(api, (state) => staged.push(state));
+    createCaptureMenuEntries(api);
+    listenForCaptureMenus(api, (state) => staged.push(state));
 
     expect(created).toEqual([
       { contexts: ['page'], id: 'capture-page', title: 'Save page to Ratatoskr' },

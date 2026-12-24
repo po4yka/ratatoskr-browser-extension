@@ -15,7 +15,12 @@ A draft exists only after the user opens the popup and stages, or chooses a cont
 - A draft records its entry point. It never holds a page body, cookies, browsing history, hidden browser traffic or credentials.
 - Only `http` and `https` URLs are accepted. A selection cannot be empty. A page without a title gets `Untitled page`.
 
-Tests: `tests/capture-drafts.test.ts`, `tests/context-menu.test.ts`.
+## Context-menu entries
+
+- The worker creates the entries on `runtime.onInstalled`. Chromium and Firefox keep them while the worker is stopped.
+- Neither browser keeps a listener. The worker registers every listener synchronously at each start, so a click that starts a stopped worker is captured.
+
+Tests: `tests/capture-drafts.test.ts`, `tests/context-menu.test.ts`, `tests/service-worker-restart.test.ts`.
 
 ## States
 

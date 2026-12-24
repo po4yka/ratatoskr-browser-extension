@@ -1,4 +1,4 @@
-import { registerCaptureContextMenus } from './context-menu';
+import { createCaptureMenuEntries, listenForCaptureMenus } from './context-menu';
 import { createChromeCredentialStore } from '../auth/credential-store';
 import { createAuthorizedQueueSubmitter, createCredentialBoundary } from '../auth/authorization';
 import { createPlatformIdentityClient } from '../auth/platform-identity';
@@ -130,14 +130,14 @@ function isOptionsSender(context: { readonly extensionId: string; readonly sende
 
 type RuntimeMessageArgs = [unknown, chrome.runtime.MessageSender, (response?: unknown) => void];
 
+listenForCaptureMenus(browserContextMenus(), (state) => {
+  if (state.status === 'staged' && state.draft.github === undefined) {
+    void queue.enqueue(state.draft).then(() => processQueueAndRecover());
+  }
+});
+
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.removeAll(() => {
-    registerCaptureContextMenus(browserContextMenus(), (state) => {
-      if (state.status === 'staged' && state.draft.github === undefined) {
-        void queue.enqueue(state.draft).then(() => processQueueAndRecover());
-      }
-    });
-  });
+  chrome.contextMenus.removeAll(() => createCaptureMenuEntries(browserContextMenus()));
 });
 
 function queueUnavailable(): { readonly code: 'queue-unavailable'; readonly protocolVersion: 1; readonly type: 'protocol.error' } {
