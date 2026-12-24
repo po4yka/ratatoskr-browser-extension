@@ -1,6 +1,6 @@
 {
   "extensionName": { "message": "Ratatoskr" },
-  "extensionDescription": { "message": "Save the current page, selection, or a supported social or GitHub URL to Ratatoskr." },
+  "extensionDescription": { "message": "Save the address of a page, a link, or a supported social or GitHub URL to your own Ratatoskr server." },
   "popupTitle": { "message": "Ratatoskr" },
   "popupPageTitle": { "message": "Page title" },
   "popupUrl": { "message": "URL" },

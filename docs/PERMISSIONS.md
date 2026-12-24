@@ -18,10 +18,23 @@ Plan item 9 adds no manifest permission. Diagnostics download through an in-page
 `downloads` permission is neither needed nor requested.
 
 Plan item 10 adds no WebExtension permission or host grant. Chromium and Firefox are generated from
-the same baseline above. Firefox signing metadata uses
-`browser_specific_settings.gecko.data_collection_permissions` to disclose `websiteActivity` and
-`websiteContent`, because an explicit save can transmit a URL/title and user-selected text. That
-store disclosure is not browser authority and does not enable passive collection.
+the same baseline above.
+
+## Data that the Firefox manifest discloses
+
+`browser_specific_settings.gecko.data_collection_permissions` lists what the extension sends out of the
+browser. Firefox shows the list at installation. It is not browser authority and enables no passive
+collection. The only receiver is the server that the user paired.
+
+| Type | What is sent |
+| --- | --- |
+| `authenticationInfo` | the one-time pairing code and the tokens of the paired device |
+| `browsingActivity` | the address of a page that the user saves, and of a GitHub repository when the user opens the popup on its page |
+| `websiteActivity` | the save itself, as a request to the server |
+| `websiteContent` | the address of a link that the user saves |
+
+The title and the selected text are not sent. [PRIVACY.md](PRIVACY.md) is the statement for users, and
+the answers for the Chrome privacy form are in `store/listing.json`. The three have to agree.
 
 ## Not requested in this milestone
 

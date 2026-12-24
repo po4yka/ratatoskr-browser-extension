@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +39,43 @@ beforeAll(async () => {
 });
 
 afterAll(() => rmSync(workDir, { recursive: true, force: true }));
+
+const syntheticCredentials = {
+  CWS_CLIENT_ID: 'id', CWS_CLIENT_SECRET: 'secret', CWS_EXTENSION_ID: 'item', CWS_PUBLISHER_ID: 'publisher', CWS_REFRESH_TOKEN: 'refresh',
+};
+
+async function publishChromium(responses: readonly object[]): Promise<{ code: number; requests: string[]; stderr: string; stdout: string }> {
+  const requestLog = join(workDir, `requests-${Math.random()}.log`);
+  writeFileSync(requestLog, '');
+  const args = ['--import', './tests/fixtures/store-fetch.mjs', ...commonArgs.map((arg) => arg === 'all' ? 'chromium' : arg), '--execute', '--publish'];
+  const result = await execFileAsync('node', args, {
+    cwd: repoRoot,
+    env: { PATH: process.env['PATH'] ?? '', ...syntheticCredentials, STORE_REQUEST_LOG: requestLog, STORE_RESPONSES: JSON.stringify(responses) },
+  }).then(({ stderr, stdout }) => ({ code: 0, stderr, stdout }), (error: { code: number; stderr: string; stdout: string }) => error);
+  return { code: result.code, requests: readFileSync(requestLog, 'utf8').trim().split('\n'), stderr: result.stderr, stdout: result.stdout };
+}
+
+describe('Chrome Web Store upload state', () => {
+  const token = { access_token: 'synthetic' };
+  const upload = 'POST /upload/v2/publishers/publisher/items/item:upload';
+  const status = 'GET /v2/publishers/publisher/items/item:fetchStatus';
+  const publish = 'POST /v2/publishers/publisher/items/item:publish';
+
+  it('publishes only after an asynchronous upload has finished', async () => {
+    const result = await publishChromium([
+      token, { uploadState: 'IN_PROGRESS' }, { lastAsyncUploadState: 'IN_PROGRESS' }, { lastAsyncUploadState: 'SUCCEEDED' }, {},
+    ]);
+    expect(result.code).toBe(0);
+    expect(result.requests).toEqual(['POST /token', upload, status, status, publish]);
+  });
+
+  it('fails without a publication when the store refuses the package', async () => {
+    const result = await publishChromium([token, { uploadState: 'FAILED' }]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('FAILED');
+    expect(result.requests).toEqual(['POST /token', upload]);
+  });
+});
 
 describe('release upload boundary', () => {
   it('missing credentials lists exact names without a request', async () => {
@@ -93,7 +130,7 @@ describe('release upload boundary', () => {
       {
         store: 'firefox',
         request: {
-          command: 'web-ext sign --channel listed --no-input --no-config-discovery',
+          command: 'web-ext sign --channel listed --no-input --no-config-discovery --approval-timeout 0 --upload-source-code',
         },
       },
     ]);

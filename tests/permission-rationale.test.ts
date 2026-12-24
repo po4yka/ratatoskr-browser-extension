@@ -31,6 +31,8 @@ describe('minimal permission baseline', () => {
     }
     expect(rationale).toContain('implementation-plan items 1–10');
     expect(rationale).toContain('browser_specific_settings.gecko.data_collection_permissions');
+    expect(rationale).toContain('authenticationInfo');
+    expect(rationale).toContain('browsingActivity');
     expect(rationale).toContain('websiteActivity');
     expect(rationale).toContain('websiteContent');
   });
