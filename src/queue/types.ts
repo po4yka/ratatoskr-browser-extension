@@ -19,6 +19,8 @@ export interface StoredQueueItem extends QueueItem {
   readonly createdAt: number;
   readonly draft: CaptureDraft;
   readonly leaseExpiresAt?: number;
+  readonly seenAt?: number;
+  readonly settledAt?: number;
 }
 
 export interface QueueSnapshot {
@@ -35,7 +37,9 @@ export interface QueueAlarm {
 }
 
 export interface QueueLimits {
+  readonly historyRetentionMs: number;
   readonly maxAttempts: number;
+  readonly maxHistoryItems: number;
   readonly maxItems: number;
   readonly maxPayloadBytes: number;
   readonly maxRetentionMs: number;

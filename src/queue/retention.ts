@@ -3,8 +3,13 @@ import type { QueueItem, QueueLimits, QueueSnapshot, StoredQueueItem } from './t
 
 export class QueueCapacityError extends Error {}
 
+interface RetentionContext {
+  readonly limits: QueueLimits;
+  readonly now: number;
+}
+
 export function assertCanEnqueue(context: { readonly draft: CaptureDraft; readonly limits: QueueLimits; readonly snapshot: QueueSnapshot }): void {
-  if (context.snapshot.items.length >= context.limits.maxItems) {
+  if (context.snapshot.items.filter((item) => !isHistory(item)).length >= context.limits.maxItems) {
     throw new QueueCapacityError('The local capture queue is full.');
   }
   if (draftSize(context.draft) > context.limits.maxPayloadBytes) {
@@ -12,20 +17,47 @@ export function assertCanEnqueue(context: { readonly draft: CaptureDraft; readon
   }
 }
 
-export function expiredItem(item: StoredQueueItem, context: { readonly limits: QueueLimits; readonly now: number }): StoredQueueItem {
+// Entries past their time leave, then the oldest history above its own bound. An undelivered capture never leaves here.
+export function retainedItems(items: readonly StoredQueueItem[], context: RetentionContext): readonly StoredQueueItem[] {
+  const current = items.filter((item) => (removalTime(item, context.limits) ?? Infinity) > context.now);
+  const newestHistory = new Set(current.filter(isHistory)
+    .sort((left, right) => historyStart(right) - historyStart(left))
+    .slice(0, context.limits.maxHistoryItems));
+  return current.filter((item) => !isHistory(item) || newestHistory.has(item));
+}
+
+export function removalTime(item: StoredQueueItem, limits: QueueLimits): number | undefined {
+  if (isHistory(item)) return historyStart(item) + limits.historyRetentionMs;
+  return item.status === 'terminal-failure' ? historyStart(item) + limits.maxRetentionMs : undefined;
+}
+
+export function seenItem(item: StoredQueueItem, now: number): StoredQueueItem {
+  return item.status === 'terminal-failure' && item.seenAt === undefined ? { ...item, seenAt: now } : item;
+}
+
+// A delivered entry, or a failure that the user has seen, no longer needs a place in the capacity.
+function isHistory(item: StoredQueueItem): boolean {
+  return item.status === 'accepted' || item.seenAt !== undefined;
+}
+
+function historyStart(item: StoredQueueItem): number {
+  return item.seenAt ?? item.settledAt ?? item.createdAt;
+}
+
+export function expiredItem(item: StoredQueueItem, context: RetentionContext): StoredQueueItem {
   return context.now - item.createdAt >= context.limits.maxRetentionMs && isRetained(item)
-    ? terminalItem(settledItem(item), 'retention-expired')
+    ? { ...terminalItem(settledItem(item), 'retention-expired'), settledAt: context.now }
     : item;
 }
 
 export function terminalItem(
-  item: Omit<StoredQueueItem, 'attemptId' | 'leaseExpiresAt' | 'nextRetryAt' | 'terminalReason'>,
+  item: Omit<StoredQueueItem, 'attemptId' | 'leaseExpiresAt' | 'nextRetryAt' | 'seenAt' | 'settledAt' | 'terminalReason'>,
   terminalReason: NonNullable<QueueItem['terminalReason']>,
 ): StoredQueueItem {
   return { ...item, status: 'terminal-failure', terminalReason };
 }
 
-export function settledItem(item: StoredQueueItem): Omit<StoredQueueItem, 'attemptId' | 'leaseExpiresAt' | 'nextRetryAt' | 'terminalReason'> {
+export function settledItem(item: StoredQueueItem): Omit<StoredQueueItem, 'attemptId' | 'leaseExpiresAt' | 'nextRetryAt' | 'seenAt' | 'settledAt' | 'terminalReason'> {
   return {
     attemptCount: item.attemptCount,
     createdAt: item.createdAt,

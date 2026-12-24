@@ -163,7 +163,7 @@ analysis, search, or any Platform session other than its own device credential.
     Logs redact sensitive query values and hold no full selected text.
     Build a diagnostics export from an allowlist. Keep no page body or selection after a successful
     upload, and let the user delete the queue and the history. Today `src/queue/queue.ts` still keeps the
-    draft of an accepted item until the user clears the data, so do not store more in it.
+    draft of an accepted item for 24 hours, so do not store more in it.
 
 ## Where the detailed rules are
 

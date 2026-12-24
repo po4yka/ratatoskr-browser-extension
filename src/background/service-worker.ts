@@ -42,7 +42,7 @@ const queue = createQueue({
   store: queueStore,
   submit: createAuthorizedQueueSubmitter({ authorization, submit: submitCapture }),
 });
-const optionsRuntime = createOptionsRuntime({ credentialStore, fetcher: fetch, operations: () => tracker.items(), queue: () => queue.items(), rawQueue: () => queueStore.load() });
+const optionsRuntime = createOptionsRuntime({ credentialStore, fetcher: fetch, operations: () => tracker.items(), queue: () => queue.reviewItems(), rawQueue: () => queueStore.load() });
 
 registerQueueAlarm(() => queue.processDue());
 void queue.processDue();
