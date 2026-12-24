@@ -1,16 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeBrowser, page, queuedUrls } from './support/fake-browser';
 
+const now = Date.parse('2026-01-15T12:00:00Z');
 const repository = { title: 'Repository', url: 'https://github.com/owner/repository' };
 
 function queuedItem(index: number): object {
   return {
     attemptCount: 1,
-    createdAt: Date.now(),
+    createdAt: now,
     draft: { captureKind: 'page', entryPoint: 'popup', sourcePageUrl: page.url, title: page.title, url: page.url },
     id: `capture-${index}`,
     idempotencyKey: `key-${index}`,
-    nextRetryAt: Date.now() + 60_000,
+    nextRetryAt: now + 60_000,
     status: 'retry-wait',
   };
 }
@@ -21,8 +22,14 @@ async function startedBrowser(): Promise<FakeBrowser> {
   return browser;
 }
 
-beforeEach(() => vi.stubGlobal('fetch', async () => { throw new Error('offline'); }));
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.setSystemTime(now);
+  vi.stubGlobal('fetch', async () => { throw new Error('offline'); });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('result of a menu click', () => {
   it('confirms a queued capture on the toolbar button', async () => {
@@ -86,7 +93,7 @@ describe('result of a menu click', () => {
     const browser = await startedBrowser();
     browser.dispatch('contextMenus.onClicked', { menuItemId: 'capture-page' }, page);
     await vi.waitFor(() => expect(browser.alarms.has('menu-feedback')).toBe(true));
-    expect(browser.alarms.get('menu-feedback')).toBeGreaterThan(Date.now() + 55_000);
+    expect(browser.alarms.get('menu-feedback')).toBe(now + 60_000);
 
     await browser.startWorker();
     browser.dispatch('alarms.onAlarm', { name: 'menu-feedback' });
