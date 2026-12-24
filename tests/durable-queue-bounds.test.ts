@@ -19,7 +19,7 @@ interface QueueOptions {
   readonly createAttemptId: () => string;
   readonly createCaptureId: () => string;
   readonly createIdempotencyKey: () => string;
-  readonly limits: { readonly maxAttempts: number; readonly maxItems: number; readonly maxPayloadBytes: number; readonly maxRetentionMs: number };
+  readonly limits: { readonly historyRetentionMs: number; readonly maxAttempts: number; readonly maxHistoryItems: number; readonly maxItems: number; readonly maxPayloadBytes: number; readonly maxRetentionMs: number };
   readonly now: () => number;
   readonly random: () => number;
   readonly store: MemoryQueueStore;
@@ -65,7 +65,7 @@ describe('durable queue retention bounds', () => {
       createAttemptId: () => 'attempt-bounded',
       createCaptureId: () => 'capture-bounded',
       createIdempotencyKey: () => 'idempotency-bounded',
-      limits: { maxAttempts: 1, maxItems: 2, maxPayloadBytes: 600, maxRetentionMs: 60_000 },
+      limits: { historyRetentionMs: 60_000, maxAttempts: 1, maxHistoryItems: 2, maxItems: 2, maxPayloadBytes: 600, maxRetentionMs: 60_000 },
       now: () => 1_000,
       random: () => 0.5,
       store: new MemoryQueueStore(),

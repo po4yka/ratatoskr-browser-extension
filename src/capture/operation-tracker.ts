@@ -47,11 +47,13 @@ class PersistedOperationTracker implements OperationTracker {
   constructor(private readonly options: { readonly client: OperationReader; readonly store: OperationTrackerStore }) {}
 
   async recover(queueItems: readonly AcceptedQueueItem[]): Promise<void> {
-    const current = await this.items();
+    const stored = await this.items();
+    // A binding is useful only while the queue still knows the capture.
+    const current = stored.filter((operation) => queueItems.some((item) => item.id === operation.captureId));
     const additions = queueItems.flatMap((item) => item.mode === 'tracked' && item.operationId !== undefined && !hasCapture(current, item.id)
       ? [{ captureId: item.id, snapshot: acceptedSnapshot(item.operationId) }]
       : []);
-    if (additions.length > 0) {
+    if (additions.length > 0 || current.length < stored.length) {
       await this.options.store.save([...current, ...additions]);
     }
   }

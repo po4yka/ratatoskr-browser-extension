@@ -1,15 +1,16 @@
 import type { CaptureDraft } from '../capture/draft';
-import { assertCanEnqueue, expiredItem, settledItem, terminalItem } from './retention';
+import { assertCanEnqueue, expiredItem, retainedItems, seenItem, settledItem, terminalItem } from './retention';
 import { presentQueueItem, replaceQueueItem } from './items';
+import { nextWakeAt, retryDelay } from './schedule';
 import { SerialQueueOperations } from './serial';
 import type { DeliveryMode, QueueAlarm, QueueItem, QueueLimits, QueueSnapshot, QueueStore, StoredQueueItem, SubmitCapture, SubmitOutcome } from './types';
 
-const maximumRetryDelayMs = 60_000;
-const baseRetryDelayMs = 1_000;
 const submissionLeaseMs = 1_000;
 
 const defaultLimits: QueueLimits = {
+  historyRetentionMs: 24 * 60 * 60 * 1_000,
   maxAttempts: 8,
+  maxHistoryItems: 100,
   maxItems: 100,
   maxPayloadBytes: 32_768,
   maxRetentionMs: 30 * 24 * 60 * 60 * 1_000,
@@ -34,6 +35,8 @@ export interface DurableQueue {
   enqueue(draft: CaptureDraft, mode?: DeliveryMode): Promise<QueueItem>;
   items(): Promise<readonly QueueItem[]>;
   processDue(): Promise<void>;
+  /** Reads the items for a page that shows them, and records that the user has seen the failures. */
+  reviewItems(): Promise<readonly QueueItem[]>;
 }
 
 export function createQueue(options: QueueOptions): DurableQueue {
@@ -53,6 +56,10 @@ class StorageBackedQueue implements DurableQueue {
     return this.operations.run(() => this.readItems());
   }
 
+  reviewItems(): Promise<readonly QueueItem[]> {
+    return this.operations.run(() => this.markSeen());
+  }
+
   async processDue(): Promise<void> {
     const claim = await this.operations.run(() => this.claimDueAfterExpiry());
     if (claim === undefined) {
@@ -63,7 +70,7 @@ class StorageBackedQueue implements DurableQueue {
   }
 
   private async enqueuePersisted(draft: CaptureDraft, mode: DeliveryMode): Promise<QueueItem> {
-    const snapshot = await readSnapshot(this.options.store);
+    const snapshot = { items: this.retained(await readSnapshot(this.options.store)) };
     assertCanEnqueue({ draft, limits: this.limits, snapshot });
     const item: StoredQueueItem = {
       attemptCount: 0,
@@ -81,6 +88,15 @@ class StorageBackedQueue implements DurableQueue {
   private async readItems(): Promise<readonly QueueItem[]> {
     const snapshot = await readSnapshot(this.options.store);
     return snapshot.items.map(presentQueueItem);
+  }
+
+  private async markSeen(): Promise<readonly QueueItem[]> {
+    const snapshot = await readSnapshot(this.options.store);
+    const items = snapshot.items.map((item) => seenItem(item, this.options.now()));
+    if (items.some((item, index) => item !== snapshot.items[index])) {
+      await this.save({ items });
+    }
+    return items.map(presentQueueItem);
   }
 
   private async claimDueAfterExpiry(): Promise<StoredQueueItem | undefined> {
@@ -120,8 +136,13 @@ class StorageBackedQueue implements DurableQueue {
   }
 
   private async save(snapshot: QueueSnapshot): Promise<void> {
-    await this.options.store.save(snapshot);
-    this.options.alarm?.schedule(nextWakeAt(snapshot.items, this.options.now()));
+    const items = this.retained(snapshot);
+    await this.options.store.save({ items });
+    this.options.alarm?.schedule(nextWakeAt(items, { limits: this.limits, now: this.options.now() }));
+  }
+
+  private retained(snapshot: QueueSnapshot): readonly StoredQueueItem[] {
+    return retainedItems(snapshot.items, { limits: this.limits, now: this.options.now() });
   }
 
   private get limits(): QueueLimits {
@@ -131,7 +152,7 @@ class StorageBackedQueue implements DurableQueue {
   private async expireRetainedItems(): Promise<void> {
     const snapshot = await readSnapshot(this.options.store);
     const items = snapshot.items.map((item) => expiredItem(item, { limits: this.limits, now: this.options.now() }));
-    if (items.some((item, index) => item !== snapshot.items[index])) {
+    if (this.retained({ items }).length < items.length || items.some((item, index) => item !== snapshot.items[index])) {
       await this.save({ items });
     }
   }
@@ -166,7 +187,7 @@ interface CompletionContext {
 }
 
 function completedItem(item: StoredQueueItem, context: CompletionContext): StoredQueueItem {
-  const settled = settledItem(item);
+  const settled = { ...settledItem(item), settledAt: context.now };
   if (context.outcome.type === 'accepted') {
     return { ...settled, attemptCount: item.attemptCount + 1, ...(context.outcome.operationId === undefined ? {} : { operationId: context.outcome.operationId }), status: 'accepted' };
   }
@@ -177,42 +198,9 @@ function completedItem(item: StoredQueueItem, context: CompletionContext): Store
     return terminalItem(settled, 'retry-exhausted');
   }
   return {
-    ...settled,
+    ...settledItem(item),
     attemptCount: item.attemptCount + 1,
     nextRetryAt: context.now + retryDelay(context.outcome, { attemptCount: item.attemptCount + 1, random: context.random }),
     status: 'retry-wait',
   };
-}
-
-
-function retryDelay(
-  outcome: Extract<SubmitOutcome, { readonly type: 'retryable' }>,
-  context: { readonly attemptCount: number; readonly random: () => number },
-): number {
-  if (isValidRetryAfter(outcome.retryAfterMs)) {
-    return outcome.retryAfterMs;
-  }
-  const exponential = baseRetryDelayMs * 2 ** Math.min(context.attemptCount - 1, 6);
-  return Math.round(Math.min(exponential * jitter(context.random()), maximumRetryDelayMs));
-}
-
-function isValidRetryAfter(value: number | undefined): value is number {
-  return value !== undefined && Number.isFinite(value) && value > 0;
-}
-
-function jitter(value: number): number {
-  return 0.75 + Math.min(Math.max(value, 0), 1) * 0.5;
-}
-
-function nextWakeAt(items: readonly StoredQueueItem[], now: number): number | undefined {
-  const eligible = items.filter((item) => item.status === 'queued' || item.status === 'retry-wait' || item.status === 'submitting');
-  return eligible.reduce<number | undefined>((next, item) => earliest(next, retryTime(item, now)), undefined);
-}
-
-function retryTime(item: StoredQueueItem, now: number): number {
-  return item.status === 'submitting' ? item.leaseExpiresAt ?? now : item.nextRetryAt ?? now;
-}
-
-function earliest(left: number | undefined, right: number): number {
-  return left === undefined || right < left ? right : left;
 }
