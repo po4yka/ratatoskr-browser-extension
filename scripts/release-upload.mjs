@@ -9,6 +9,11 @@ const credentialNames = {
   firefox: ['WEB_EXT_API_KEY', 'WEB_EXT_API_SECRET'],
 };
 
+// A listed version waits for a review that can take days, so the command submits it and does not wait.
+const firefoxSignFlags = ['sign', '--channel', 'listed', '--no-input', '--no-config-discovery', '--approval-timeout', '0'];
+const uploadPolls = 60;
+const uploadPollDelayMs = 5_000;
+
 function applyArgument(options, input) {
   const flag = input.args[input.index];
   if (flag === '--execute' || flag === '--publish') {
@@ -56,7 +61,7 @@ function releasePlan(stores) {
       upload_path: '/upload/v2/publishers/{CWS_PUBLISHER_ID}/items/{CWS_EXTENSION_ID}:upload',
       publish_path: '/v2/publishers/{CWS_PUBLISHER_ID}/items/{CWS_EXTENSION_ID}:publish',
     } }
-    : { store, request: { command: 'web-ext sign --channel listed --no-input --no-config-discovery' } });
+    : { store, request: { command: `web-ext ${firefoxSignFlags.join(' ')} --upload-source-code` } });
 }
 
 function missingCredentialBlocker(stores) {
@@ -82,6 +87,16 @@ async function chromeRequest(path, request) {
   return response;
 }
 
+// The store answers HTTP 200 also for a package that it refuses or still processes. Only the state tells them apart.
+async function waitForUpload(response, request) {
+  let state = (await response.json()).uploadState;
+  for (let poll = 0; poll < uploadPolls && /IN_PROGRESS$/.test(state); poll += 1) {
+    await new Promise((resolvePoll) => { setTimeout(resolvePoll, uploadPollDelayMs); });
+    state = (await (await chromeRequest(`${request.item}:fetchStatus`, { options: {}, token: request.token })).json()).lastAsyncUploadState;
+  }
+  if (state !== 'SUCCEEDED') throw new Error(`Chrome Web Store did not accept the package: upload state ${String(state)}`);
+}
+
 async function uploadChromium(options) {
   const form = new URLSearchParams({
     client_id: process.env['CWS_CLIENT_ID'], client_secret: process.env['CWS_CLIENT_SECRET'],
@@ -93,13 +108,14 @@ async function uploadChromium(options) {
   if (typeof token !== 'string') throw new Error('Chrome OAuth returned no access token');
   const publisher = encodeURIComponent(process.env['CWS_PUBLISHER_ID']);
   const extension = encodeURIComponent(process.env['CWS_EXTENSION_ID']);
-  const uploadPath = `/upload/v2/publishers/${publisher}/items/${extension}:upload`;
+  const item = `/v2/publishers/${publisher}/items/${extension}`;
   const archive = chromiumArchive(options.releaseDir);
-  await chromeRequest(uploadPath, { options: {
+  const response = await chromeRequest(`/upload${item}:upload`, { options: {
     method: 'POST', body: readFileSync(archive),
     headers: { 'Content-Type': 'application/zip', 'X-Goog-Upload-File-Name': basename(archive), 'X-Goog-Upload-Protocol': 'raw' },
   }, token });
-  if (options.publish) await chromeRequest(`/v2/publishers/${publisher}/items/${extension}:publish`, { options: { method: 'POST' }, token });
+  await waitForUpload(response, { item, token });
+  if (options.publish) await chromeRequest(`${item}:publish`, { options: { method: 'POST' }, token });
   return { published: options.publish, store: 'chromium', uploaded: true };
 }
 
@@ -107,10 +123,13 @@ function uploadFirefox(options) {
   const artifactsDir = join(options.releaseDir, 'signed-firefox');
   mkdirSync(artifactsDir, { recursive: true });
   const binary = join(repoRoot, 'node_modules/.bin/web-ext');
-  const args = ['sign', '--channel', 'listed', '--no-input', '--no-config-discovery', '--source-dir', join(options.distDir, 'firefox'), '--artifacts-dir', artifactsDir, '--amo-metadata', join(options.listingDir, 'firefox/en-US/metadata.json')];
+  // Mozilla needs the source of a bundled package. The archive holds the committed files of this revision.
+  const sourceArchive = join(artifactsDir, 'source.zip');
+  execFileSync('git', ['-C', repoRoot, 'archive', '--format=zip', `--output=${sourceArchive}`, 'HEAD']);
+  const args = [...firefoxSignFlags, '--upload-source-code', sourceArchive, '--source-dir', join(options.distDir, 'firefox'), '--artifacts-dir', artifactsDir, '--amo-metadata', join(options.listingDir, 'firefox/en-US/metadata.json')];
   const result = spawnSync(binary, args, { encoding: 'utf8', env: { ...process.env, WEB_EXT_API_KEY: process.env['WEB_EXT_API_KEY'], WEB_EXT_API_SECRET: process.env['WEB_EXT_API_SECRET'] } });
   if (result.status !== 0) throw new Error('Mozilla signing/upload failed; inspect the protected job log');
-  return { signed: true, store: 'firefox', uploaded: true };
+  return { awaiting_review: true, store: 'firefox', uploaded: true };
 }
 
 async function main() {

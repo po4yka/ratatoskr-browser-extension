@@ -42,7 +42,7 @@ describe('cross-browser manifest matrix', () => {
       background: { scripts: ['background/service-worker.js'] },
       browser_specific_settings: {
         gecko: {
-          data_collection_permissions: { required: ['websiteActivity', 'websiteContent'] },
+          data_collection_permissions: { required: ['authenticationInfo', 'browsingActivity', 'websiteActivity', 'websiteContent'] },
         },
       },
     });

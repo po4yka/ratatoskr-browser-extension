@@ -22,7 +22,7 @@ export default tseslint.config(
   sizeLimits,
   {
     // Plain Node scripts: not type-checked, so they need real global declarations.
-    files: ['scripts/**/*.mjs', '*.config.js'],
+    files: ['scripts/**/*.mjs', 'tests/fixtures/**/*.mjs', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
 );
