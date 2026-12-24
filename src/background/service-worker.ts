@@ -14,6 +14,7 @@ import { isCaptureStatusCandidate, handleCaptureStatusMessage, type CaptureOpera
 import { isQueueInspectionCandidate, handleQueueInspectionMessage } from '../protocol/queue-inspection';
 import { handleWorkerMessage } from '../protocol/messages';
 import { isPopupStageDraftMessage } from '../protocol/validation';
+import { captureFromMenu, registerMenuFeedbackAlarm } from './menu-feedback';
 import { createGithubRuntime } from './github-runtime';
 import { browserContextMenus } from './browser-context-menus';
 import { createOptionsRuntime } from './options-runtime';
@@ -45,6 +46,7 @@ const queue = createQueue({
 const optionsRuntime = createOptionsRuntime({ credentialStore, fetcher: fetch, operations: () => tracker.items(), queue: () => queue.reviewItems(), rawQueue: () => queueStore.load() });
 
 registerQueueAlarm(() => queue.processDue());
+registerMenuFeedbackAlarm();
 void queue.processDue();
 void recoverTrackedOperations();
 
@@ -131,9 +133,10 @@ function isOptionsSender(context: { readonly extensionId: string; readonly sende
 type RuntimeMessageArgs = [unknown, chrome.runtime.MessageSender, (response?: unknown) => void];
 
 listenForCaptureMenus(browserContextMenus(), (state) => {
-  if (state.status === 'staged' && state.draft.github === undefined) {
-    void queue.enqueue(state.draft).then(() => processQueueAndRecover());
-  }
+  void captureFromMenu(state, (draft) => queue.enqueue(draft))
+    .then((queued) => queued ? processQueueAndRecover() : undefined)
+    // The capture is stored by now, and the alarm of the queue tries the delivery again.
+    .catch(() => undefined);
 });
 
 chrome.runtime.onInstalled.addListener(() => {
