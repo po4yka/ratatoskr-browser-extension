@@ -124,8 +124,8 @@ function isPairingMessage(message: unknown): message is { readonly code: string;
 }
 
 function isOptionsSender(context: { readonly extensionId: string; readonly sender: chrome.runtime.MessageSender }): boolean {
-  return context.sender.id === context.extensionId && context.sender.tab === undefined
-    && context.sender.url === chrome.runtime.getURL('options/index.html');
+  // The options page opens in a tab, so its sender has one. The exact URL is what tells it from a content script.
+  return context.sender.id === context.extensionId && context.sender.url === chrome.runtime.getURL('options/index.html');
 }
 
 type RuntimeMessageArgs = [unknown, chrome.runtime.MessageSender, (response?: unknown) => void];
