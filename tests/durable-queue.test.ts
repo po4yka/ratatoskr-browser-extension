@@ -26,7 +26,6 @@ interface QueueOptions {
   readonly createIdempotencyKey: () => string;
   readonly now: () => number;
   readonly random: () => number;
-  readonly limits?: { readonly maxAttempts: number; readonly maxItems: number; readonly maxPayloadBytes: number; readonly maxRetentionMs: number };
   readonly store: MemoryQueueStore;
   readonly submit: (request: { readonly idempotencyKey: string }) => Promise<SubmitOutcome>;
 }

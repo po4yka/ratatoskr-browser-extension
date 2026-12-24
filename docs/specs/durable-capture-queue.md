@@ -30,14 +30,31 @@ Tests: `tests/durable-queue-auth.test.ts`, `tests/durable-queue.test.ts`.
 
 | Limit | Default | At the limit |
 |---|---|---|
-| Records | 100 | the new capture is rejected |
+| Entries that need the user or a delivery | 100 | the new capture is rejected |
 | Size of one draft | 32,768 bytes | the new capture is rejected |
 | Attempts | 8 | terminal, `retry-exhausted` |
-| Age | 30 days | terminal, `retention-expired` |
+| Age of an undelivered capture | 30 days | terminal, `retention-expired` |
 
-A rejected capture leaves every existing record unchanged. A terminal item gets no further automatic retry. Nothing is discarded silently: accepted and terminal items stay, with their draft, until the user clears the extension data, and they count towards the record limit.
+A rejected capture leaves every existing record unchanged. A terminal item gets no further automatic retry.
 
-Tests: `tests/durable-queue-bounds.test.ts`.
+## Capacity and history
+
+The queue has two parts, each with its own bound, so it never stores more than 200 records.
+
+| Entry | Counts towards the 100 | Leaves the queue |
+|---|---|---|
+| `queued`, `submitting`, `retry-wait` | yes | never; it is delivered or becomes a failure first |
+| Failure that the user has not seen | yes | 30 days after it failed |
+| Failure that the user has seen | no, it is history | 24 hours after the user first saw it |
+| `accepted` | no, it is history | 24 hours after delivery |
+
+- The user has seen a failure when the options page has read the queue.
+- The history holds at most 100 entries, and the oldest leave first. An undelivered capture or an unseen failure never leaves to make room for another entry.
+- An alarm wakes the worker when the next entry has to leave. The draft leaves with its entry.
+- The queue does not compare URLs, so two captures of one page are two captures. Protection against a double delivery comes from the idempotency key of an entry that is not yet `accepted`, and a removed entry is never sent again.
+- The stored operation binding of a tracked save is removed the next time the worker recovers operations after its entry has left.
+
+Tests: `tests/durable-queue-bounds.test.ts`, `tests/durable-queue-history.test.ts`.
 
 ## Concurrency
 
@@ -47,6 +64,6 @@ Tests: `tests/durable-queue-concurrency.test.ts`.
 
 ## Inspection
 
-The options page shows a read-only summary of each item: its state, attempt count, next retry time and terminal reason. The summary never holds a credential, selected text, a note or a URL.
+The options page shows a summary of each item: its state, attempt count, next retry time and terminal reason. The summary never holds a credential, selected text, a note or a URL. Reading it for the options page marks the shown failures as seen, and changes nothing else.
 
 Tests: `tests/options-queue.test.ts`.

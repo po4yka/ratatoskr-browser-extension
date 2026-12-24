@@ -233,7 +233,7 @@ Captures may occur while the local deployment is unavailable. The extension reta
 - delivery mode, attempt count, next retry and terminal reason;
 - the accepted operation ID.
 
-Queue entries are size-bounded, visible to the user, and never silently discarded. They are stored in extension-local storage without encryption. An accepted entry keeps its draft, the selected text included, until the user clears the extension data. Large files are out of scope for the initial extension and should use the web or mobile upload flow.
+Queue entries are size-bounded and visible to the user, and an undelivered capture is never silently discarded. Entries are stored in extension-local storage without encryption. An accepted entry keeps its draft, the selected text included, for 24 hours and then leaves the queue, so delivered entries do not use up the 100 places. [The queue spec](docs/specs/durable-capture-queue.md) lists the limits. Large files are out of scope for the initial extension and should use the web or mobile upload flow.
 
 ## Permissions policy
 

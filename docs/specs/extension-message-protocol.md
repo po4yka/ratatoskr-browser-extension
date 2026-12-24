@@ -19,8 +19,9 @@ Every message has `protocolVersion: 1`, a known `type`, and exactly the fields o
 | `content-context` | content script in a tab | `content-context.accepted` |
 | `content-context.request` | worker | `content-context` |
 
-- The sender must have the extension's own ID. An extension page has no tab in its sender, and a content script has one.
-- Options messages and `popup.preference.read` also need the exact URL of the page that owns them. The popup, a content script or another extension page cannot read options state, export diagnostics, revoke the device or clear data. The check comes before any network or storage work.
+- The sender must have the extension's own ID. The popup has no tab in its sender, and a content script has one.
+- The options page opens in a tab, so its sender has one too. The worker accepts it by its exact URL, which a content script cannot have.
+- Options messages, `pairing.submit` and `popup.preference.read` need the exact URL of the page that owns them. The popup, a content script or another extension page cannot read options state, export diagnostics, revoke the device or clear data. The check comes before any network or storage work.
 - `queue.inspected` holds only the ID, state, attempt count, retry time and terminal reason of each item. `options.state` holds only the preference, the public device and the redacted queue.
 - Replies carry safe result codes, never stored records or raw errors.
 
@@ -44,4 +45,4 @@ A rejection never discloses a credential, a queued capture or private page data.
 - Each receiver handles every accepted type exhaustively at compile time. A new type without a handler fails the type check.
 - No persistent content script and no page-level message bridge is registered. The manifest has no static content script and no persistent page access. A future content-script exchange starts only after an explicit user action and uses the runtime protocol, never page `postMessage` input.
 
-Tests: `tests/message-protocol.test.ts`, `tests/message-protocol.exhaustiveness.ts`, `tests/content-message-handler.test.ts`, `tests/github-message-handler.test.ts`, `tests/options-state.test.ts`.
+Tests: `tests/message-protocol.test.ts`, `tests/message-protocol.exhaustiveness.ts`, `tests/content-message-handler.test.ts`, `tests/github-message-handler.test.ts`, `tests/options-state.test.ts`, `tests/service-worker-restart.test.ts`.

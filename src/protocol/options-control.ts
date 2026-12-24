@@ -78,7 +78,8 @@ export const optionsMessages = {
 };
 
 function trustedSender(request: OptionsRequest, handler: OptionsControlHandler): boolean {
-  if (handler.context.sender.id !== handler.context.extensionId || handler.context.sender.tab !== undefined) return false;
+  // The options page opens in a tab, so its sender has one. The exact URL is what tells it from a content script.
+  if (handler.context.sender.id !== handler.context.extensionId) return false;
   const expected = request.type === 'popup.preference.read' ? handler.popupPageUrl : handler.optionsPageUrl;
   return handler.context.sender.url === expected;
 }

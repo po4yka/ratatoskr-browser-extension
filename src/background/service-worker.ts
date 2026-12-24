@@ -1,4 +1,4 @@
-import { registerCaptureContextMenus } from './context-menu';
+import { createCaptureMenuEntries, listenForCaptureMenus } from './context-menu';
 import { createChromeCredentialStore } from '../auth/credential-store';
 import { createAuthorizedQueueSubmitter, createCredentialBoundary } from '../auth/authorization';
 import { createPlatformIdentityClient } from '../auth/platform-identity';
@@ -42,7 +42,7 @@ const queue = createQueue({
   store: queueStore,
   submit: createAuthorizedQueueSubmitter({ authorization, submit: submitCapture }),
 });
-const optionsRuntime = createOptionsRuntime({ credentialStore, fetcher: fetch, operations: () => tracker.items(), queue: () => queue.items(), rawQueue: () => queueStore.load() });
+const optionsRuntime = createOptionsRuntime({ credentialStore, fetcher: fetch, operations: () => tracker.items(), queue: () => queue.reviewItems(), rawQueue: () => queueStore.load() });
 
 registerQueueAlarm(() => queue.processDue());
 void queue.processDue();
@@ -124,20 +124,20 @@ function isPairingMessage(message: unknown): message is { readonly code: string;
 }
 
 function isOptionsSender(context: { readonly extensionId: string; readonly sender: chrome.runtime.MessageSender }): boolean {
-  return context.sender.id === context.extensionId && context.sender.tab === undefined
-    && context.sender.url === chrome.runtime.getURL('options/index.html');
+  // The options page opens in a tab, so its sender has one. The exact URL is what tells it from a content script.
+  return context.sender.id === context.extensionId && context.sender.url === chrome.runtime.getURL('options/index.html');
 }
 
 type RuntimeMessageArgs = [unknown, chrome.runtime.MessageSender, (response?: unknown) => void];
 
+listenForCaptureMenus(browserContextMenus(), (state) => {
+  if (state.status === 'staged' && state.draft.github === undefined) {
+    void queue.enqueue(state.draft).then(() => processQueueAndRecover());
+  }
+});
+
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.removeAll(() => {
-    registerCaptureContextMenus(browserContextMenus(), (state) => {
-      if (state.status === 'staged' && state.draft.github === undefined) {
-        void queue.enqueue(state.draft).then(() => processQueueAndRecover());
-      }
-    });
-  });
+  chrome.contextMenus.removeAll(() => createCaptureMenuEntries(browserContextMenus()));
 });
 
 function queueUnavailable(): { readonly code: 'queue-unavailable'; readonly protocolVersion: 1; readonly type: 'protocol.error' } {
