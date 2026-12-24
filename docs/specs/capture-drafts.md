@@ -20,7 +20,23 @@ A draft exists only after the user opens the popup and stages, or chooses a cont
 - The worker creates the entries on `runtime.onInstalled`. Chromium and Firefox keep them while the worker is stopped.
 - Neither browser keeps a listener. The worker registers every listener synchronously at each start, so a click that starts a stopped worker is captured.
 
-Tests: `tests/capture-drafts.test.ts`, `tests/context-menu.test.ts`, `tests/service-worker-restart.test.ts`.
+## Result of a menu command
+
+A menu command has no page of its own, so the toolbar button shows the result of every click: a badge, and the reason as the title of the button.
+
+| Result | Badge |
+|---|---|
+| The capture is in the queue; this says nothing about delivery | `✓` |
+| Not saved: the queue is full | `!` |
+| Not saved: the draft is larger than the limit | `!` |
+| Not saved: the draft is a GitHub repository, and its actions are in the popup | `!` |
+| Not saved: the address or the selection cannot be captured | `!` |
+| Not saved: the browser could not store it | `!` |
+
+- The title names the case and holds no URL, page title or selected text.
+- An alarm restores the button after 1 minute, also when the worker has stopped. A later click replaces the result and starts the minute again.
+
+Tests: `tests/capture-drafts.test.ts`, `tests/context-menu.test.ts`, `tests/menu-feedback.test.ts`, `tests/service-worker-restart.test.ts`.
 
 ## States
 
@@ -50,4 +66,4 @@ Tests: `tests/popup-markup.test.ts`.
 
 ## Permissions
 
-The feature needs only `activeTab` and `contextMenus`. It adds no host permission, persistent content script, history, cookie or web-request access.
+The feature needs only `activeTab`, `contextMenus` and `alarms`; the badge needs no permission. It adds no host permission, persistent content script, history, cookie or web-request access.

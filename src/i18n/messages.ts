@@ -4,6 +4,8 @@ export const messageIds = {
   githubActionResult: 'githubActionResult', githubActionUnavailable: 'githubActionUnavailable', githubChecking: 'githubChecking',
   githubResultRow: 'githubResultRow',
   githubPreviewAvailable: 'githubPreviewAvailable', githubSubmitting: 'githubSubmitting', githubUnavailable: 'githubUnavailable',
+  menuCaptureFailed: 'menuCaptureFailed', menuCaptureGithub: 'menuCaptureGithub', menuCaptureQueued: 'menuCaptureQueued',
+  menuCaptureQueueFull: 'menuCaptureQueueFull', menuCaptureTooLarge: 'menuCaptureTooLarge', menuCaptureUnsupported: 'menuCaptureUnsupported',
   operationGeneric: 'operationGeneric', operationPartialSocial: 'operationPartialSocial', operationRetryAvailable: 'operationRetryAvailable',
   operationRetryUnavailable: 'operationRetryUnavailable', operationSocialUnavailable: 'operationSocialUnavailable', operationWaiting: 'operationWaiting',
   optionsClearBlocked: 'optionsClearBlocked', optionsClearIncomplete: 'optionsClearIncomplete', optionsClearSuccess: 'optionsClearSuccess',

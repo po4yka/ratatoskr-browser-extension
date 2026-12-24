@@ -1,7 +1,11 @@
 import type { CaptureDraft } from '../capture/draft';
 import type { QueueItem, QueueLimits, QueueSnapshot, StoredQueueItem } from './types';
 
-export class QueueCapacityError extends Error {}
+export class QueueCapacityError extends Error {
+  constructor(readonly limit: 'items' | 'payload', text: string) {
+    super(text);
+  }
+}
 
 interface RetentionContext {
   readonly limits: QueueLimits;
@@ -10,10 +14,10 @@ interface RetentionContext {
 
 export function assertCanEnqueue(context: { readonly draft: CaptureDraft; readonly limits: QueueLimits; readonly snapshot: QueueSnapshot }): void {
   if (context.snapshot.items.filter((item) => !isHistory(item)).length >= context.limits.maxItems) {
-    throw new QueueCapacityError('The local capture queue is full.');
+    throw new QueueCapacityError('items', 'The local capture queue is full.');
   }
   if (draftSize(context.draft) > context.limits.maxPayloadBytes) {
-    throw new QueueCapacityError('The capture is too large for the local queue.');
+    throw new QueueCapacityError('payload', 'The capture is too large for the local queue.');
   }
 }
 

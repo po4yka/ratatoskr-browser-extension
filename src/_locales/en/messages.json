@@ -148,6 +148,12 @@
   "optionsClearIncomplete": { "message": "Cleanup was incomplete. Review extension state before retrying." },
   "diagnosticsReady": { "message": "Diagnostics exported locally." },
   "diagnosticsError": { "message": "Diagnostics could not be exported." },
+  "menuCaptureQueued": { "message": "Ratatoskr: the capture is queued for delivery." },
+  "menuCaptureQueueFull": { "message": "Ratatoskr: not saved, because the queue is full. Open the options page to see what waits." },
+  "menuCaptureTooLarge": { "message": "Ratatoskr: not saved, because the selected text is too large." },
+  "menuCaptureGithub": { "message": "Ratatoskr: not saved. For a GitHub repository, open its page and use this popup." },
+  "menuCaptureUnsupported": { "message": "Ratatoskr: not saved, because this address or selection cannot be captured." },
+  "menuCaptureFailed": { "message": "Ratatoskr: not saved, because the browser could not store the capture. Try again." },
   "queueEmpty": { "message": "No captures are queued." },
   "queueRetained": {
     "message": "$COUNT$ captures retained locally.",
