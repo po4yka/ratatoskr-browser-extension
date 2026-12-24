@@ -53,15 +53,15 @@ describe('result of a menu click', () => {
   });
 
   it.each([
-    { info: { menuItemId: 'capture-page' }, kind: 'page', tab: repository },
-    { info: { linkUrl: repository.url, menuItemId: 'capture-link' }, kind: 'link', tab: page },
-    { info: { menuItemId: 'capture-selection', selectionText: 'text' }, kind: 'selection', tab: repository },
-  ])('points a click on a GitHub repository $kind to the popup and queues nothing', async ({ info, tab }) => {
+    { info: { menuItemId: 'capture-page' }, hint: /not saved.*use this popup/i, kind: 'page', tab: repository },
+    { info: { linkUrl: repository.url, menuItemId: 'capture-link' }, hint: /not saved.*open the repository page first/i, kind: 'link', tab: page },
+    { info: { menuItemId: 'capture-selection', selectionText: 'text' }, hint: /not saved.*selected text cannot be saved/i, kind: 'selection', tab: repository },
+  ])('explains a click on a GitHub repository $kind and queues nothing', async ({ hint, info, tab }) => {
     const browser = await startedBrowser();
     browser.dispatch('contextMenus.onClicked', info, tab);
 
     await vi.waitFor(() => expect(browser.badge).toBe('!'));
-    expect(browser.title).toMatch(/not saved.*GitHub.*popup/i);
+    expect(browser.title).toMatch(hint);
     expect(queuedUrls(browser)).toEqual([]);
   });
 

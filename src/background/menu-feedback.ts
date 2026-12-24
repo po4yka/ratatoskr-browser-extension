@@ -1,9 +1,13 @@
-import type { CaptureDraft, DraftState } from '../capture/draft';
+import type { CaptureDraft, CaptureKind, DraftState } from '../capture/draft';
 import { message, type MessageKey } from '../i18n/messages';
 import { QueueCapacityError } from '../queue/retention';
 
 const feedbackAlarmName = 'menu-feedback';
 const feedbackDurationMs = 60_000;
+
+const githubHints = {
+  link: 'menuCaptureGithubLink', page: 'menuCaptureGithubPage', selection: 'menuCaptureGithubSelection',
+} as const satisfies Record<CaptureKind, MessageKey>;
 
 // A menu command has no page of its own, so the toolbar button shows its result.
 export async function captureFromMenu(state: DraftState, enqueue: (draft: CaptureDraft) => Promise<unknown>): Promise<boolean> {
@@ -21,7 +25,7 @@ export function registerMenuFeedbackAlarm(): void {
 async function captureFailure(state: DraftState, enqueue: (draft: CaptureDraft) => Promise<unknown>): Promise<MessageKey | undefined> {
   if (state.status === 'error') return 'menuCaptureUnsupported';
   // A repository goes through the popup only, because each GitHub action needs its preview or confirmation.
-  if (state.draft.github !== undefined) return 'menuCaptureGithub';
+  if (state.draft.github !== undefined) return githubHints[state.draft.captureKind];
   try {
     await enqueue(state.draft);
     return undefined;

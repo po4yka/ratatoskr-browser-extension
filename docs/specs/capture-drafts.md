@@ -29,10 +29,11 @@ A menu command has no page of its own, so the toolbar button shows the result of
 | The capture is in the queue; this says nothing about delivery | `✓` |
 | Not saved: the queue is full | `!` |
 | Not saved: the draft is larger than the limit | `!` |
-| Not saved: the draft is a GitHub repository, and its actions are in the popup | `!` |
+| Not saved: the draft is a GitHub repository | `!` |
 | Not saved: the address or the selection cannot be captured | `!` |
 | Not saved: the browser could not store it | `!` |
 
+- A GitHub repository has a hint for each command, because its actions are in the popup and the popup acts on the current tab. **Page:** use the popup. **Link:** open the repository page first, then use the popup there. **Selection:** the text cannot be saved, and the popup has only the actions of the repository.
 - The title names the case and holds no URL, page title or selected text.
 - An alarm restores the button after 1 minute, also when the worker has stopped. A later click replaces the result and starts the minute again.
 
