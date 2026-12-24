@@ -376,4 +376,4 @@ documented in `DEVELOPMENT.md`; publication and composed smoke evidence are reco
 
 These parts of the documents are not built: notes, tags and collections, submission of the selected
 text and the title (the queue keeps them, but Platform gets only the URL and the social provenance),
-a keyboard shortcut, notifications and the badge, and a registered content script.
+a keyboard shortcut, notifications, a badge for delivery results, and a registered content script.

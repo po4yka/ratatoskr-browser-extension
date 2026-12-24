@@ -28,7 +28,7 @@
     "remoteCode": "No. All code is in the package, and the content security policy allows scripts only from the package.",
     "justifications": {
       "activeTab": "Reads the address and title of the current tab after the user opens the popup or chooses a context-menu command. The access is temporary and belongs to that action.",
-      "alarms": "Wakes the background worker to retry a capture that could not be delivered, and to remove old entries from the local queue. It starts no page access.",
+      "alarms": "Wakes the background worker to retry a capture that could not be delivered, to remove old entries from the local queue, and to clear the result of a menu command from the toolbar button after one minute. It starts no page access.",
       "contextMenus": "Adds three commands that save the page, a link, or the page of the selected text when the user chooses them.",
       "storage": "Keeps the queue of captures, the credential of the paired device, the state of tracked saves and the settings on this computer. Synced storage is not used.",
       "https://*/*": "Optional. The user enters the address of their own server, which can be any HTTPS origin, so it cannot be listed in advance. The options page requests only that one origin, and it is used for the API of the server, never for page access."
