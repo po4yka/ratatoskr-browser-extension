@@ -44,6 +44,6 @@ The extension reads these outcomes only from the closed codes of the Platform sn
 | `failed` with `social.source.deleted` or `social.source.unavailable` | the source as unavailable, with the reason and whether a retry is available |
 | `partially_succeeded` with a `social.post` result and the warning `social.linked_article.extraction_failed` | a partial result: the post is preserved, and the linked article failed |
 
-Neither result has a reader link or is called completed. The failed article is never shown as preserved social content. Retry appears only when Platform marks the result retryable.
+Neither result is called completed. The preserved post alone gives no reader link: a link needs an analysis, as [article-capture-submission.md](article-capture-submission.md#terminal-results) says. The failed article is never shown as preserved social content. Retry appears only when Platform marks the result retryable.
 
 Tests: `tests/social-operation-outcomes.test.ts`.

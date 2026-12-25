@@ -104,7 +104,7 @@ One source tree builds a Chromium and a Firefox Manifest V3 target from the same
 The popup shows the title and the URL of the draft, the text of an X, Instagram or Threads post with the
 choice to leave it out, the quick or tracked mode,
 the save action, the GitHub preview for a recognized repository, the operation status, a retry when
-Platform allows one, and the reader link after success.
+Platform allows one, and the reader link when there is an analysis.
 
 ### Context menu
 
@@ -173,7 +173,7 @@ For X, the official connector remains authoritative for bookmark synchronization
 
 An unavailable or deleted source is rendered as unavailable, never as completed. A partial result
 can say that the social post was preserved while linked-article extraction failed; it is labelled
-partial and has no document reader link. Retry remains available only when Platform marks the
+partial, and the preserved post alone gives no reader link. Retry remains available only when Platform marks the
 terminal outcome retryable.
 
 ## GitHub repository workflow
@@ -298,7 +298,7 @@ Failed — retry available
 
 Progress is obtained from the public Platform operation API. The extension does not infer completion
 from network timing or communicate directly with internal workers. A reader link is offered only for
-a succeeded `content.document` result with a valid document reference; a retry is offered only when
+a finished operation that names an analysis (`knowledge.analysis`); a retry is offered only when
 Platform marks a terminal unsuccessful operation retryable.
 
 Social outcome codes are closed at the API boundary: `social.source.unavailable`,

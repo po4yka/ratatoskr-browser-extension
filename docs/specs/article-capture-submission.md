@@ -32,8 +32,9 @@ Tests: `tests/article-submission-protocol.test.ts`, `tests/article-submission-st
 ## Terminal results
 
 - The terminal states are `succeeded`, `partially_succeeded`, `failed` and `cancelled`.
-- A reader link appears only for a `succeeded` snapshot with a `content.document` result whose target is a valid `document:<id>`. It points to `/documents/<id>` on the paired origin, for example `/documents/article-1` for `document:article-1`.
+- A reader link appears only for a terminal snapshot with a `knowledge.analysis` result whose target is `analysis:<uuid>`, with the UUID in lowercase. It points to `/documents/<uuid>` on the paired origin, because that page of the web client takes the ID of an analysis.
+- Any terminal status will do: `partially_succeeded` can carry an analysis too. Without an analysis there is no link, for example when a `succeeded` snapshot names only a document or a post, or when the analysis is deferred. The ID of a `content.document` or `social.post` result never becomes a link.
 - A partial result shows its warning count. A failed or cancelled result says whether a retry is available. No raw backend error is shown.
 - The retry button appears only when Platform marks the terminal snapshot retryable. A retry queues a new capture with a new ID and a new idempotency key, from the draft that the open popup still holds.
 
-Tests: `tests/operation-tracker.test.ts`.
+Tests: `tests/reader-link.test.ts`, `tests/operation-tracker.test.ts`.
