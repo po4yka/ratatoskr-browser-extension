@@ -47,7 +47,7 @@ addition:
 
 README [Social capture semantics](../README.md#social-capture-semantics) holds the provenance and the
 permalink grammar. The authoritative X bookmarks come from the OAuth synchronization of `ratatoskr-x`.
-An Instagram or Threads capture is a local explicit save, unless another authoritative source says
+An X, Instagram or Threads capture is a local explicit save, unless another authoritative source says
 otherwise. Never call a hidden provider API from the page context.
 
 ## GitHub actions

@@ -1,5 +1,5 @@
 import { classifyGithubRepository, classifySocialCapture, type CaptureDraft, type SocialCaptureProvider } from '../capture/draft';
-import { acceptsPostText, cleanPostText, postTextFits } from '../capture/post-text';
+import { cleanPostText, postTextFits } from '../capture/post-text';
 import { isCanonicalWireTimestamp } from './wire-timestamp';
 import type { ContentContext, ContentContextMessage, ProtocolError } from './messages';
 
@@ -62,7 +62,7 @@ function hasValidDraftSocial(value: UnknownRecord): boolean {
     return false;
   }
   const provider = classifySocialCapture(value.url as string)?.provider;
-  return hasValidPostText(value.social.text, { entryPoint: value.entryPoint, provider }) && hasValidProvenance(value.social, provider);
+  return hasValidPostText(value.social.text, value.entryPoint) && hasValidProvenance(value.social, provider);
 }
 
 function hasValidProvenance(social: UnknownRecord, provider: SocialCaptureProvider | undefined): boolean {
@@ -72,9 +72,9 @@ function hasValidProvenance(social: UnknownRecord, provider: SocialCaptureProvid
     && isCanonicalWireTimestamp(social.capturedAt);
 }
 
-function hasValidPostText(text: unknown, source: { readonly entryPoint: unknown; readonly provider: SocialCaptureProvider | undefined }): boolean {
+function hasValidPostText(text: unknown, entryPoint: unknown): boolean {
   if (text === undefined) return true;
-  return acceptsPostText(source.provider) && isOneOf(source.entryPoint, ['popup', 'selection-menu'])
+  return isOneOf(entryPoint, ['popup', 'selection-menu'])
     && isString(text) && text !== '' && cleanPostText(text) === text && postTextFits(text);
 }
 

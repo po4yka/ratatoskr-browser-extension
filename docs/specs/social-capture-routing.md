@@ -20,7 +20,7 @@ Tests: `tests/social-capture-routing.test.ts`.
 
 ## Submission
 
-- A social capture uses `POST /v1/captures` with a `social` member next to the URL: `provider`, `acquisition: browser_extension`, `saved_authority: explicit_user_capture` and `captured_at`. For Instagram and Threads it can also hold `text`; see [post-text-capture.md](post-text-capture.md). Platform sends it to the owning social service, not to article extraction.
+- A social capture uses `POST /v1/captures` with a `social` member next to the URL: `provider`, `acquisition: browser_extension`, `saved_authority: explicit_user_capture` and `captured_at`. It can also hold `text`; see [post-text-capture.md](post-text-capture.md). Platform sends it to the owning social service, not to article extraction.
 - The URL, the idempotency key, the provenance and the text stay the same through every retry.
 - The request holds no cookie, page markup, credential or claim about provider content. It never says that the capture is a native Saved item or bookmark.
 

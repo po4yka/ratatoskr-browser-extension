@@ -15,6 +15,7 @@ export const messageIds = {
   optionsStateUnavailable: 'optionsStateUnavailable', queueEmpty: 'queueEmpty', queueItem: 'queueItem', queueRetained: 'queueRetained',
   popupErrorActiveTab: 'popupErrorActiveTab', popupErrorDelivery: 'popupErrorDelivery',
   popupPostTextMissing: 'popupPostTextMissing', popupPostTextMoved: 'popupPostTextMoved', popupPostTextPartial: 'popupPostTextPartial',
+  popupPostTextCut: 'popupPostTextCut', popupPostTextTranslation: 'popupPostTextTranslation', popupPostTextX: 'popupPostTextX',
   popupPostTextSelected: 'popupPostTextSelected', popupPostTextTooLong: 'popupPostTextTooLong',
   popupStateQueued: 'popupStateQueued', popupStateReady: 'popupStateReady', popupStateRepositoryReady: 'popupStateRepositoryReady',
   popupStateSubmitted: 'popupStateSubmitted',

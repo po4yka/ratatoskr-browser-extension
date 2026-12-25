@@ -1,5 +1,5 @@
 import { formatWireTimestamp } from '../protocol/wire-timestamp';
-import { acceptsPostText, cleanPostText } from './post-text';
+import { cleanPostText } from './post-text';
 
 export type CaptureEntryPoint = 'popup' | 'page-menu' | 'link-menu' | 'selection-menu';
 export type CaptureKind = 'page' | 'link' | 'selection';
@@ -10,7 +10,7 @@ export interface SocialCaptureProvenance {
   readonly capturedAt: string;
   readonly provider: SocialCaptureProvider;
   readonly savedAuthority: 'explicit_user_capture';
-  /** The text of the post that the user saw or selected. Instagram and Threads only. */
+  /** The text of the post that the user saw or selected. */
   readonly text?: string;
 }
 
@@ -115,13 +115,13 @@ function selectionDraft(input: SelectionDraftInput, page: { readonly sourcePageU
     ...githubCapture(page.sourcePageUrl),
     ...socialCapture(page.sourcePageUrl),
   };
-  return acceptsPostText(draft.social?.provider) && input.editable !== true ? withPostText(draft, selectionText) : { ...draft, selectionText };
+  return draft.social !== undefined && input.editable !== true ? withPostText(draft, selectionText) : { ...draft, selectionText };
 }
 
 /** Adds the text of the post to a draft of its permalink. A draft of anything else, or an empty text, changes nothing. */
 export function withPostText(draft: CaptureDraft, value: string): CaptureDraft {
   const text = cleanPostText(value);
-  return draft.social === undefined || !acceptsPostText(draft.social.provider) || text === ''
+  return draft.social === undefined || text === ''
     ? draft : { ...draft, social: { ...draft.social, text } };
 }
 

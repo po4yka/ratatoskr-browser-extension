@@ -6,7 +6,7 @@ How a saved draft reaches Platform, and how a tracked save shows the result. Ret
 
 - A draft is submitted only after an explicit user action.
 - The request is `POST /v1/captures` with the draft URL in the body and the stable local key in the `idempotency-key` header. The key stays the same through retry and restart, so Platform's operation ID always means the same capture.
-- The request never carries a title, a page body, browser credentials or hidden page data. It carries selected text only for an Instagram or Threads post, as [post-text-capture.md](post-text-capture.md) says.
+- The request never carries a title, a page body, browser credentials or hidden page data. It carries selected text only for an X, Instagram or Threads post, as [post-text-capture.md](post-text-capture.md) says.
 - A recognized social permalink also carries its social provenance. It never goes out as a plain article.
 - A GitHub repository draft never goes through this path. See [github-repository-actions.md](github-repository-actions.md).
 

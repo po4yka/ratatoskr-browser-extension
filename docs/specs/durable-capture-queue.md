@@ -51,7 +51,7 @@ The queue has two parts, each with its own bound, so it never stores more than 2
 
 - The user has seen a failure when the options page has read the queue.
 - The history holds at most 100 entries, and the oldest leave first. An undelivered capture or an unseen failure never leaves to make room for another entry.
-- An alarm wakes the worker when the next entry has to leave. The draft leaves with its entry. The text of an Instagram or Threads post leaves the draft earlier: when the capture is accepted or becomes a terminal failure, because nothing sends it again.
+- An alarm wakes the worker when the next entry has to leave. The draft leaves with its entry. The text of an X, Instagram or Threads post leaves the draft earlier: when the capture is accepted or becomes a terminal failure, because nothing sends it again.
 - The queue does not compare URLs, so two captures of one page are two captures. Protection against a double delivery comes from the idempotency key of an entry that is not yet `accepted`, and a removed entry is never sent again.
 - The stored operation binding of a tracked save is removed the next time the worker recovers operations after its entry has left.
 

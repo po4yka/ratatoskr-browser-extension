@@ -5,7 +5,8 @@ export interface PostReadingRequest {
 
 export interface PostReading {
   readonly partial: boolean;
-  readonly source: 'none' | 'post' | 'selection';
+  /** `cut` and `translation` name a text that the page shows and that is not returned. */
+  readonly source: 'cut' | 'none' | 'post' | 'selection' | 'translation';
   readonly text: string;
   readonly tooLong: boolean;
   readonly url: string;

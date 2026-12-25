@@ -1,11 +1,5 @@
-import type { SocialCaptureProvider } from './draft';
-
 // `PostText` of ratatoskr-contracts measures its limit in UTF-8 bytes.
 export const maxPostTextBytes = 65_536;
-
-export function acceptsPostText(provider: SocialCaptureProvider | undefined): boolean {
-  return provider === 'instagram' || provider === 'threads';
-}
 
 /** Keeps tabs and line breaks, and removes what the contract refuses. Returns '' for a text with nothing to show. */
 export function cleanPostText(value: string): string {

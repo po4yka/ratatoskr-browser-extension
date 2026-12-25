@@ -6,7 +6,7 @@ Action/popup, context menus, active tab or narrowly scoped content script, stora
 
 ## Page/content boundary
 
-The one injected function reads the text of an open Instagram or Threads post, or the selection there, with a size limit, when the user opens the popup. No content script is registered. Messages are typed, sender-validated, one-directional where possible, and never accept arbitrary code/HTML.
+The injected function reads the text of an open X, Instagram or Threads post, or the selection there, with a size limit, when the user opens the popup. No content script is registered. Messages are typed, sender-validated, one-directional where possible, and never accept arbitrary code/HTML.
 
 ## Platform boundary
 

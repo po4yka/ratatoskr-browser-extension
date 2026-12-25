@@ -54,7 +54,7 @@ Routing is performed through `ratatoskr-platform`; the extension never connects 
 ## Explicit capture model
 
 The extension sends only data the user deliberately chooses. `POST /v1/captures` takes the URL with
-an `Idempotency-Key` header, and a social permalink adds its provenance. For an Instagram or Threads
+an `Idempotency-Key` header, and a social permalink adds its provenance. For an X, Instagram or Threads
 post, `social` can also hold `text`, the text of the post that the user saw in the popup or selected:
 
 ```json
@@ -101,7 +101,7 @@ One source tree builds a Chromium and a Firefox Manifest V3 target from the same
 
 ### Toolbar popup
 
-The popup shows the title and the URL of the draft, the text of an Instagram or Threads post with the
+The popup shows the title and the URL of the draft, the text of an X, Instagram or Threads post with the
 choice to leave it out, the quick or tracked mode,
 the save action, the GitHub preview for a recognized repository, the operation status, a retry when
 Platform allows one, and the reader link after success.
@@ -109,7 +109,7 @@ Platform allows one, and the reader link after success.
 ### Context menu
 
 The extension requests `activeTab` for the explicit popup/current-page action and
-`contextMenus` for the explicit commands below. `scripting` reads the text of an Instagram or Threads
+`contextMenus` for the explicit commands below. `scripting` reads the text of an X, Instagram or Threads
 post when the user opens the popup on it. It does not request host permissions,
 history, cookies, or web-request access.
 
@@ -132,7 +132,7 @@ Not built. A configurable shortcut may open the capture popup. It must not submi
 ## URL and page metadata
 
 The extension reads the URL and the title of the current tab, the target of a chosen link, and the
-selected text of the selection command. When the user opens the popup on the permalink of an Instagram
+selected text of the selection command. When the user opens the popup on the permalink of an X, Instagram
 or Threads post, it also reads the text of that post, or the text that the user selected there. It reads
 no other page content. [The spec](docs/specs/post-text-capture.md) has the rules.
 
@@ -166,8 +166,8 @@ A permalink is routed to a provider only when its path matches the grammar that 
 The X pattern is stricter than the X service on purpose (the service admits any handle and `statuses`); the extension's job is not to promise a lane for an input the lane refuses.
 
 The extension does not read provider cookies, storage, hidden APIs, or native Saved/bookmark state. The
-text of an open Instagram or Threads post is the only page content that it reads, as
-[post-text-capture](docs/specs/post-text-capture.md) says. It reads no text of an X post.
+text of an open X, Instagram or Threads post is the only page content that it reads, as
+[post-text-capture](docs/specs/post-text-capture.md) says.
 
 For X, the official connector remains authoritative for bookmark synchronization. An explicit extension capture can coexist with a native X bookmark but preserves its own provenance.
 
@@ -382,6 +382,6 @@ Implementation-plan items 1–10 now have code and focused tests. The exact loca
 documented in `DEVELOPMENT.md`; publication and composed smoke evidence are recorded separately.
 
 These parts of the documents are not built: notes, tags and collections, submission of the title and,
-outside an Instagram or Threads post, of the selected text (the queue keeps them, but Platform does not
+outside an X, Instagram or Threads post, of the selected text (the queue keeps them, but Platform does not
 get them),
 a keyboard shortcut, notifications, a badge for delivery results, and a registered content script.
