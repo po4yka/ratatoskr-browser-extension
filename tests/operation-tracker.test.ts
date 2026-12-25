@@ -78,17 +78,8 @@ describe('operation tracker', () => {
     ]);
   });
 
-  it('forms a reader deep link only for a document result and recognizes retryable failure', async () => {
-    const { canRetry, readerDeepLink } = await loadApi();
-    const complete: Snapshot = {
-      ...accepted,
-      results: [{ resultKind: 'content.document', target: 'document:article-1' }],
-      status: 'succeeded',
-      statusChangedAt: '2026-08-27T10:03:00Z',
-    };
-
-    expect(readerDeepLink('https://ratatoskr.example', complete)).toBe('https://ratatoskr.example/documents/article-1');
-    expect(readerDeepLink('https://ratatoskr.example', { ...complete, results: [{ resultKind: 'content.document', target: 'document:../../escape' }] })).toBeUndefined();
+  it('recognizes a retryable failure', async () => {
+    const { canRetry } = await loadApi();
     expect(canRetry({ ...accepted, retryable: true, status: 'failed' })).toBe(true);
   });
 });

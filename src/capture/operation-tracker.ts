@@ -31,11 +31,12 @@ export function createOperationTracker(options: { readonly client: OperationRead
   return new PersistedOperationTracker(options);
 }
 
+/** `/documents/<id>` of the web client takes the id of an analysis. The id of a document opens nothing there. */
 export function readerDeepLink(endpoint: string, snapshot: OperationSnapshot): string | undefined {
-  const document = snapshot.status === 'succeeded'
-    ? snapshot.results.find((result) => result.resultKind === 'content.document' && documentId(result.target) !== undefined)
-    : undefined;
-  const id = document === undefined ? undefined : documentId(document.target);
+  if (!isTerminal(snapshot.status)) return undefined;
+  const id = snapshot.results
+    .map((result) => result.resultKind === 'knowledge.analysis' ? analysisId(result.target) : undefined)
+    .find((candidate) => candidate !== undefined);
   return id === undefined ? undefined : new URL(`/documents/${id}`, endpoint).toString();
 }
 
@@ -84,9 +85,8 @@ function hasCapture(items: readonly TrackedOperation[], captureId: string): bool
   return items.some((item) => item.captureId === captureId);
 }
 
-function documentId(target: string): string | undefined {
-  const id = target.startsWith('document:') ? target.slice('document:'.length) : '';
-  return /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id) ? id : undefined;
+function analysisId(target: string): string | undefined {
+  return /^analysis:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.exec(target)?.[1];
 }
 
 function isTerminal(status: OperationSnapshot['status']): boolean {
