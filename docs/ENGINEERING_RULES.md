@@ -84,8 +84,9 @@ limits are in `src/queue/queue.ts`. In addition:
 [ARCHITECTURE section 14](ARCHITECTURE.md#14-operation-tracking) holds the tracking options. In addition:
 
 - Store the operation ID when Platform accepts the capture.
-- Apply an update only when its order value is newer; `src/capture/operation-tracker.ts` compares
-  `status_changed_at`.
+- Apply an update only when it is later than the stored one. `src/capture/operation-tracker.ts` compares
+  `status_changed_at`; [article-capture-submission](specs/article-capture-submission.md#quick-and-tracked-save)
+  says what decides when the times are equal.
 - Do not store a full result body when a reference is enough.
 
 ## Runtime contexts and messages

@@ -24,10 +24,11 @@ Every request goes to the paired HTTPS origin, and a redirect is an error.
 - **Quick save** is link-only delivery. The popup shows the capture as queued as soon as the local queue holds it, also when Platform is unavailable. It never waits for extraction or analysis, never shows operation progress, and never infers completion from elapsed time.
 - **Tracked save** also stores the operation ID that Platform returns, and polls `/v1/operations/{operation_id}` until a terminal snapshot arrives. The popup asks again every 2 seconds while it is open.
 - After a worker restart, polling continues from the stored operation ID.
-- A snapshot replaces the stored one only when its `status_changed_at` is newer.
+- Nothing replaces a stored terminal snapshot. Otherwise the answer with the newer `status_changed_at` wins, and an older one is dropped.
+- Platform keeps `status_changed_at` when only the stage or the percentage changes. An answer with the same time is taken only when the stored snapshot is still the one that was there before the request was sent, because then Platform read it later. When two requests overlap, the first stored answer stays, and the next request brings the current one.
 - The popup shows Platform's own status, stage and progress. It invents no stage names.
 
-Tests: `tests/article-submission-protocol.test.ts`, `tests/article-submission-state.test.ts`, `tests/platform-capture-client.test.ts`, `tests/tracked-queue.test.ts`, `tests/operation-tracker.test.ts`.
+Tests: `tests/article-submission-protocol.test.ts`, `tests/article-submission-state.test.ts`, `tests/platform-capture-client.test.ts`, `tests/tracked-queue.test.ts`, `tests/operation-tracker.test.ts`, `tests/operation-progress.test.ts`.
 
 ## Terminal results
 
