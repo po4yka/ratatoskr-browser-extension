@@ -45,36 +45,66 @@ export function canRetry(snapshot: OperationSnapshot): boolean {
 }
 
 class PersistedOperationTracker implements OperationTracker {
+  private writes: Promise<void> = Promise.resolve();
+
   constructor(private readonly options: { readonly client: OperationReader; readonly store: OperationTrackerStore }) {}
 
-  async recover(queueItems: readonly AcceptedQueueItem[]): Promise<void> {
-    const stored = await this.items();
-    // A binding is useful only while the queue still knows the capture.
-    const current = stored.filter((operation) => queueItems.some((item) => item.id === operation.captureId));
-    const additions = queueItems.flatMap((item) => item.mode === 'tracked' && item.operationId !== undefined && !hasCapture(current, item.id)
-      ? [{ captureId: item.id, snapshot: acceptedSnapshot(item.operationId) }]
-      : []);
-    if (additions.length > 0 || current.length < stored.length) {
-      await this.options.store.save([...current, ...additions]);
-    }
+  recover(queueItems: readonly AcceptedQueueItem[]): Promise<void> {
+    return this.update((stored) => {
+      // A binding is useful only while the queue still knows the capture.
+      const current = stored.filter((operation) => queueItems.some((item) => item.id === operation.captureId));
+      const additions = queueItems.flatMap((item) => item.mode === 'tracked' && item.operationId !== undefined && !hasCapture(current, item.id)
+        ? [{ captureId: item.id, snapshot: acceptedSnapshot(item.operationId) }]
+        : []);
+      return additions.length > 0 || current.length < stored.length ? [...current, ...additions] : stored;
+    });
   }
 
   async poll(): Promise<void> {
-    const current = await this.items();
-    const next = await Promise.all(current.map(async (item) => isTerminal(item.snapshot.status)
-      ? item
-      : applyIfNewer(item, await this.options.client.readOperation({ operationId: item.snapshot.operationId }))));
-    await this.options.store.save(next);
+    const open = (await this.items()).filter((item) => !isTerminal(item.snapshot.status));
+    const answers = await Promise.all(open.map(async (asked) => ({
+      answer: await this.options.client.readOperation({ operationId: asked.snapshot.operationId }),
+      asked,
+    })));
+    if (answers.length === 0) return;
+    await this.update((stored) => stored.map((item) => {
+      const read = answers.find(({ asked }) => asked.captureId === item.captureId);
+      return read !== undefined && isLater(read.answer, { asked: read.asked.snapshot, stored: item.snapshot })
+        ? { ...item, snapshot: read.answer }
+        : item;
+    }));
   }
 
   async items(): Promise<readonly TrackedOperation[]> {
     const value = await this.options.store.load();
     return isTrackedOperations(value) ? value : [];
   }
+
+  /** Changes the list as it is now. The changes of one worker run one after another, so none overwrites another. */
+  private update(change: (stored: readonly TrackedOperation[]) => readonly TrackedOperation[]): Promise<void> {
+    const write = this.writes.then(async () => {
+      const stored = await this.items();
+      const next = change(stored);
+      if (next !== stored) await this.options.store.save(next);
+    });
+    this.writes = write.catch(() => undefined);
+    return write;
+  }
 }
 
-function applyIfNewer(current: TrackedOperation, candidate: OperationSnapshot): TrackedOperation {
-  return candidate.statusChangedAt > current.snapshot.statusChangedAt ? { ...current, snapshot: candidate } : current;
+/**
+ * Platform keeps `status_changed_at` when only the stage or the percentage changes. With equal times an answer is later
+ * only when the stored snapshot is still the one from before the request; otherwise two requests overlapped.
+ */
+function isLater(answer: OperationSnapshot, before: { readonly asked: OperationSnapshot; readonly stored: OperationSnapshot }): boolean {
+  if (isTerminal(before.stored.status)) return false;
+  const [next, current] = [instant(answer), instant(before.stored)];
+  return next === current ? JSON.stringify(before.asked) === JSON.stringify(before.stored) : next > current;
+}
+
+/** A wire time has no trailing zeros in its fraction, so it sorts as text only without the final `Z`. */
+function instant(snapshot: OperationSnapshot): string {
+  return snapshot.statusChangedAt.replace(/Z$/, '');
 }
 
 function acceptedSnapshot(operationId: string): OperationSnapshot {
