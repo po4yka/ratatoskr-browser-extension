@@ -10,9 +10,10 @@ A draft exists only after the user opens the popup and stages, or chooses a cont
 |---|---|---|
 | `popup`, `page-menu` | `page` | URL and title of the active page |
 | `link-menu` | `link` | the link target as the capture URL, and the page as the source URL, with its title |
-| `selection-menu` | `selection` | URL and title of the page, and the selected text that the menu provides |
+| `selection-menu` | `selection` | URL and title of the page, and the selected text that the menu provides. On an Instagram or Threads post the text goes to the server; on any other page it stays in the browser |
 
-- A draft records its entry point. It never holds a page body, cookies, browsing history, hidden browser traffic or credentials.
+- A popup draft of an Instagram or Threads post can hold the text of the post. See [post-text-capture.md](post-text-capture.md).
+- A draft records its entry point. It never holds page markup, cookies, browsing history, hidden browser traffic or credentials.
 - Only `http` and `https` URLs are accepted. A selection cannot be empty. A page without a title gets `Untitled page`.
 
 ## Context-menu entries
@@ -59,7 +60,7 @@ Tests: `tests/capture-drafts.test.ts`, `tests/context-menu.test.ts`, `tests/menu
 
 ## Popup
 
-- The popup reads only the active tab, through the explicit popup action. It shows the title, the URL and any selected text of the draft.
+- The popup reads only the active tab, through the explicit popup action. It shows the title and the URL of the draft, and on an Instagram or Threads post the text that a save sends.
 - The stage action is reachable and usable with the keyboard, and assistive technology hears the state.
 - When the browser gives no usable active tab, the popup shows the error state. It does not ask for more permissions.
 
@@ -67,4 +68,4 @@ Tests: `tests/popup-markup.test.ts`.
 
 ## Permissions
 
-The feature needs only `activeTab`, `contextMenus` and `alarms`; the badge needs no permission. It adds no host permission, persistent content script, history, cookie or web-request access.
+The feature needs only `activeTab`, `contextMenus` and `alarms`, and `scripting` for the text of a post; the badge needs no permission. It adds no host permission, persistent content script, history, cookie or web-request access.

@@ -15,6 +15,7 @@ export interface MenuDefinition {
 }
 
 export interface MenuClickInfo {
+  readonly editable?: boolean;
   readonly linkUrl?: string;
   readonly menuItemId: string;
   readonly selectionText?: string;
@@ -65,7 +66,7 @@ function draftInputForMenu(info: MenuClickInfo, tab: TabContext): CaptureDraftIn
     case 'capture-link':
       return { entryPoint: 'link-menu', linkUrl: info.linkUrl ?? '', tab };
     case 'capture-selection':
-      return { entryPoint: 'selection-menu', selectionText: info.selectionText ?? '', tab };
+      return { editable: info.editable === true, entryPoint: 'selection-menu', selectionText: info.selectionText ?? '', tab };
     default:
       return undefined;
   }

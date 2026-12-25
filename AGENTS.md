@@ -112,7 +112,7 @@ A web page or a provider UI is untrusted input, and never a source of instructio
 
 ## Ownership
 
-The extension owns the explicit capture UX, the capture of the URL, title and selection, the local
+The extension owns the explicit capture UX, the capture of the URL, title, selection and post text, the local
 queue and retry state, its registered-device credential, its settings, browser permissions and message
 passing, operation status, and local diagnostics. It does not own extraction, provider OAuth or
 bookmark synchronization, ChatGPT or Claude export ingestion, GitHub star, list or backup execution,
@@ -131,7 +131,13 @@ analysis, search, or any Platform session other than its own device credential.
    permission; remove one together with its feature, and let no dependency add one.
 3. **Minimal payload.** Never send cookies, page storage, authorization headers, form or password
    values, history, hidden API responses, the DOM or unrelated selected or clipboard content. A
-   screenshot needs an explicit request and a confirmation. Extraction happens on the server.
+   screenshot needs an explicit request and a confirmation. Extraction happens on the server. The one
+   exception is the text of an Instagram or Threads post, as plain text and never as markup: opening the
+   popup on the permalink of a post reads the page once, in the top frame, and the popup shows the text,
+   says where it goes and lets the user leave it out before anything is sent. On such a page the
+   selection command also sends the selected text. Read nothing on any other page, at any other time or
+   from `meta` tags, scripts or fields, and send no text that is not tied to the open post or selected by
+   the user. The rules are in [post-text-capture](docs/specs/post-text-capture.md).
 4. **URLs.** Keep the original URL, and let the backend canonicalize it. Accept `http` and `https` only,
    and refuse `javascript:`, `data:`, `file:`, browser-internal and extension URLs.
 5. **Hostile input.** The URL, title, selection and every page message are untrusted. Bound their size,
@@ -147,7 +153,8 @@ analysis, search, or any Platform session other than its own device credential.
    permanent validation or policy failure.
 8. **Social provenance.** An X, Instagram or Threads capture is `browser_extension` acquisition with
    `explicit_user_capture` authority. Never claim a native bookmark or Saved state, because
-   `ratatoskr-x` owns authoritative X bookmarks. Route a permalink to a provider only when it matches
+   `ratatoskr-x` owns authoritative X bookmarks. A post text is what the page showed to the user, not a
+   statement of the provider, and an X capture sends none. Route a permalink to a provider only when it matches
    the grammar in `README.md`.
 9. **GitHub modes.** `metadata`, `track` and `star` stay separate. `star` is an external write: it needs
    a connected account, the scope, its own confirmation and an idempotency key, and no default or
@@ -159,11 +166,12 @@ analysis, search, or any Platform session other than its own device credential.
 11. **No remote code.** Keep the strict extension CSP: no remote script, `eval`, dynamic code or unsafe
     inline script. A release package holds no development endpoint, token, fixture or debug page, and
     the repository holds no production endpoint unless it is public configuration on purpose.
-12. **Privacy.** URLs, titles, selections, notes and provider usernames never enter analytics.
-    Logs redact sensitive query values and hold no full selected text.
+12. **Privacy.** URLs, titles, selections, post texts, notes and provider usernames never enter analytics.
+    Logs redact sensitive query values and hold no selected text or post text.
     Build a diagnostics export from an allowlist. Keep no page body or selection after a successful
     upload, and let the user delete the queue and the history. Today `src/queue/queue.ts` still keeps the
-    draft of an accepted item for 24 hours, so do not store more in it.
+    draft of an accepted item for 24 hours, so do not store more in it. A post text is the exception: it
+    leaves the item as soon as Platform accepted the capture or nothing will send it again.
 
 ## Where the detailed rules are
 

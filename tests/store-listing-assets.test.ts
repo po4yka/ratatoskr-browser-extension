@@ -44,7 +44,7 @@ describe('store listing assets', () => {
       for (const target of ['chromium', 'firefox']) {
         const description = readFileSync(join(first, target, 'en-US', 'description.txt'), 'utf8');
         expect(description).toContain('Explicitly save');
-        expect(description).toContain('activeTab, alarms, contextMenus, storage');
+        expect(description).toContain('activeTab, alarms, contextMenus, scripting, storage');
         expect(description).not.toMatch(/automatically captures|native bookmark synchronization|zero permissions/i);
 
         const screenshotPath = join(

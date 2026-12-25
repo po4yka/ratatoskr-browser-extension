@@ -1,4 +1,5 @@
-import type { CaptureDraft } from '../capture/draft';
+import { withoutPostText, type CaptureDraft } from '../capture/draft';
+import { postTextFits } from '../capture/post-text';
 import type { QueueItem, QueueLimits, QueueSnapshot, StoredQueueItem } from './types';
 
 export class QueueCapacityError extends Error {
@@ -16,7 +17,8 @@ export function assertCanEnqueue(context: { readonly draft: CaptureDraft; readon
   if (context.snapshot.items.filter((item) => !isHistory(item)).length >= context.limits.maxItems) {
     throw new QueueCapacityError('items', 'The local capture queue is full.');
   }
-  if (draftSize(context.draft) > context.limits.maxPayloadBytes) {
+  // The text of a post has the limit of the contract, beside the limit of everything else in the draft.
+  if (!postTextFits(context.draft.social?.text ?? '') || draftSize(withoutPostText(context.draft)) > context.limits.maxPayloadBytes) {
     throw new QueueCapacityError('payload', 'The capture is too large for the local queue.');
   }
 }
@@ -58,7 +60,7 @@ export function terminalItem(
   item: Omit<StoredQueueItem, 'attemptId' | 'leaseExpiresAt' | 'nextRetryAt' | 'seenAt' | 'settledAt' | 'terminalReason'>,
   terminalReason: NonNullable<QueueItem['terminalReason']>,
 ): StoredQueueItem {
-  return { ...item, status: 'terminal-failure', terminalReason };
+  return { ...item, draft: withoutPostText(item.draft), status: 'terminal-failure', terminalReason };
 }
 
 export function settledItem(item: StoredQueueItem): Omit<StoredQueueItem, 'attemptId' | 'leaseExpiresAt' | 'nextRetryAt' | 'seenAt' | 'settledAt' | 'terminalReason'> {

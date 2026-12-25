@@ -1,4 +1,5 @@
 import { formatWireTimestamp } from '../protocol/wire-timestamp';
+import { acceptsPostText, cleanPostText } from './post-text';
 
 export type CaptureEntryPoint = 'popup' | 'page-menu' | 'link-menu' | 'selection-menu';
 export type CaptureKind = 'page' | 'link' | 'selection';
@@ -9,6 +10,8 @@ export interface SocialCaptureProvenance {
   readonly capturedAt: string;
   readonly provider: SocialCaptureProvider;
   readonly savedAuthority: 'explicit_user_capture';
+  /** The text of the post that the user saw or selected. Instagram and Threads only. */
+  readonly text?: string;
 }
 
 export interface GitHubRepositoryIntent {
@@ -32,6 +35,8 @@ interface LinkDraftInput {
 }
 
 interface SelectionDraftInput {
+  /** The selection is in a field that the user edits, so it is a form value and never leaves the browser. */
+  readonly editable?: boolean;
   readonly entryPoint: 'selection-menu';
   readonly selectionText: string;
   readonly tab: TabContext;
@@ -84,22 +89,7 @@ export function createDraft(input: CaptureDraftInput): CaptureDraft {
     };
   }
 
-  if (input.entryPoint === 'selection-menu') {
-    const selectionText = input.selectionText.trim();
-    if (selectionText === '') {
-      throw new CaptureDraftError('Select text before saving it to Ratatoskr.');
-    }
-    return {
-      captureKind: 'selection',
-      entryPoint: input.entryPoint,
-      selectionText,
-      sourcePageUrl,
-      title,
-      url: sourcePageUrl,
-      ...githubCapture(sourcePageUrl),
-      ...socialCapture(sourcePageUrl),
-    };
-  }
+  if (input.entryPoint === 'selection-menu') return selectionDraft(input, { sourcePageUrl, title });
 
   return {
     captureKind: 'page',
@@ -110,6 +100,35 @@ export function createDraft(input: CaptureDraftInput): CaptureDraft {
     ...githubCapture(sourcePageUrl),
     ...socialCapture(sourcePageUrl),
   };
+}
+
+function selectionDraft(input: SelectionDraftInput, page: { readonly sourcePageUrl: string; readonly title: string }): CaptureDraft {
+  const selectionText = input.selectionText.trim();
+  if (selectionText === '') {
+    throw new CaptureDraftError('Select text before saving it to Ratatoskr.');
+  }
+  const draft: CaptureDraft = {
+    captureKind: 'selection',
+    entryPoint: input.entryPoint,
+    ...page,
+    url: page.sourcePageUrl,
+    ...githubCapture(page.sourcePageUrl),
+    ...socialCapture(page.sourcePageUrl),
+  };
+  return acceptsPostText(draft.social?.provider) && input.editable !== true ? withPostText(draft, selectionText) : { ...draft, selectionText };
+}
+
+/** Adds the text of the post to a draft of its permalink. A draft of anything else, or an empty text, changes nothing. */
+export function withPostText(draft: CaptureDraft, value: string): CaptureDraft {
+  const text = cleanPostText(value);
+  return draft.social === undefined || !acceptsPostText(draft.social.provider) || text === ''
+    ? draft : { ...draft, social: { ...draft.social, text } };
+}
+
+export function withoutPostText(draft: CaptureDraft): CaptureDraft {
+  if (draft.social?.text === undefined) return draft;
+  const { acquisition, capturedAt, provider, savedAuthority } = draft.social;
+  return { ...draft, social: { acquisition, capturedAt, provider, savedAuthority } };
 }
 
 /**

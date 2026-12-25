@@ -1,4 +1,5 @@
-import { classifyGithubRepository, classifySocialCapture, type CaptureDraft } from '../capture/draft';
+import { classifyGithubRepository, classifySocialCapture, type CaptureDraft, type SocialCaptureProvider } from '../capture/draft';
+import { acceptsPostText, cleanPostText, postTextFits } from '../capture/post-text';
 import { isCanonicalWireTimestamp } from './wire-timestamp';
 import type { ContentContext, ContentContextMessage, PopupStageDraftMessage, ProtocolError } from './messages';
 
@@ -61,14 +62,24 @@ function hasValidDraftStrings(value: UnknownRecord): boolean {
 function hasValidDraftSocial(value: UnknownRecord): boolean {
   if (value.social === undefined) return true;
   if (!isRecord(value.social)
-    || !hasOnlyKeys(value.social, ['acquisition', 'capturedAt', 'provider', 'savedAuthority'])) {
+    || !hasAllowedKeys(value.social, ['acquisition', 'capturedAt', 'provider', 'savedAuthority', 'text'])) {
     return false;
   }
-  const route = classifySocialCapture(value.url as string);
-  return route?.provider === value.social.provider
-    && value.social.acquisition === 'browser_extension'
-    && value.social.savedAuthority === 'explicit_user_capture'
-    && isCanonicalWireTimestamp(value.social.capturedAt);
+  const provider = classifySocialCapture(value.url as string)?.provider;
+  return hasValidPostText(value.social.text, { entryPoint: value.entryPoint, provider }) && hasValidProvenance(value.social, provider);
+}
+
+function hasValidProvenance(social: UnknownRecord, provider: SocialCaptureProvider | undefined): boolean {
+  return provider !== undefined && provider === social.provider
+    && social.acquisition === 'browser_extension'
+    && social.savedAuthority === 'explicit_user_capture'
+    && isCanonicalWireTimestamp(social.capturedAt);
+}
+
+function hasValidPostText(text: unknown, source: { readonly entryPoint: unknown; readonly provider: SocialCaptureProvider | undefined }): boolean {
+  if (text === undefined) return true;
+  return acceptsPostText(source.provider) && isOneOf(source.entryPoint, ['popup', 'selection-menu'])
+    && isString(text) && text !== '' && cleanPostText(text) === text && postTextFits(text);
 }
 
 function hasValidDraftGithub(value: UnknownRecord): boolean {

@@ -12,8 +12,17 @@
         <dl>
           <div><dt data-i18n="popupPageTitle"></dt><dd><output data-i18n="popupLoading" data-role="draft-title"></output></dd></div>
           <div><dt data-i18n="popupUrl"></dt><dd><output data-i18n="popupLoading" data-role="draft-url"></output></dd></div>
-          <div><dt data-i18n="popupSelection"></dt><dd><output data-i18n="popupNoSelection" data-role="draft-selection"></output></dd></div>
+          <div data-role="draft-selection-row"><dt data-i18n="popupSelection"></dt><dd><output data-i18n="popupNoSelection" data-role="draft-selection"></output></dd></div>
         </dl>
+        <section aria-labelledby="post-text-heading" class="stack" data-role="post-text" hidden>
+          <h2 data-i18n="popupPostTextHeading" id="post-text-heading"></h2>
+          <div class="stack" data-role="post-text-consent">
+            <p data-i18n="popupPostTextDisclosure" id="post-text-disclosure"></p>
+            <output class="post-text" data-role="post-text-value" tabindex="0"></output>
+            <label for="post-text-include"><input aria-describedby="post-text-disclosure" checked data-role="post-text-include" id="post-text-include" type="checkbox"><span data-i18n="popupPostTextInclude"></span></label>
+          </div>
+          <p aria-live="polite" class="warning" data-role="post-text-note"></p>
+        </section>
         <button data-action="stage" data-i18n="popupStage" type="submit"></button>
       </form>
       <div class="stack" data-role="save-actions">

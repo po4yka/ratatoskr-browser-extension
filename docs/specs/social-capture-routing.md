@@ -14,15 +14,15 @@ A URL selects a provider only when it uses `https`, its host is in this table, a
 
 - Every other URL is a plain URL capture without a social member. That includes a profile, an `http://` permalink, a look-alike host such as `threads.com.evil.example` or `nottwitter.com`, and an ID one character over its limit: a 20-digit X status, a 16-character X handle, a 31-character Threads handle, a 129-character or empty Threads code, or a 65-character Instagram shortcode.
 - The original URL stays unchanged. Platform and the owning service canonicalize it.
-- Recognition reads no provider cookie, browser storage, page HTML, hidden API or provider session.
+- Recognition uses the URL alone. It reads no provider cookie, browser storage, page HTML, hidden API or provider session.
 
 Tests: `tests/social-capture-routing.test.ts`.
 
 ## Submission
 
-- A social capture uses `POST /v1/captures` with a `social` member next to the URL: `provider`, `acquisition: browser_extension`, `saved_authority: explicit_user_capture` and `captured_at`. Platform sends it to the owning social service, not to article extraction.
-- The URL, the idempotency key and the provenance stay the same through every retry.
-- The request holds no cookie, page body, credential, selected text or claim about provider content. It never says that the capture is a native Saved item or bookmark.
+- A social capture uses `POST /v1/captures` with a `social` member next to the URL: `provider`, `acquisition: browser_extension`, `saved_authority: explicit_user_capture` and `captured_at`. For Instagram and Threads it can also hold `text`; see [post-text-capture.md](post-text-capture.md). Platform sends it to the owning social service, not to article extraction.
+- The URL, the idempotency key, the provenance and the text stay the same through every retry.
+- The request holds no cookie, page markup, credential or claim about provider content. It never says that the capture is a native Saved item or bookmark.
 
 Tests: `tests/social-capture-submission.test.ts`.
 

@@ -7,12 +7,14 @@ import { decodeOptionsReply, optionsMessages } from '../protocol/options-control
 import { popupElements, selectMode, selectedMode } from './elements';
 import { connectGithubPanel } from './github-panel';
 import { localizedOperationMessage, operationIsTerminal, retryableOperation } from './operation-panel';
+import { connectPostTextPanel } from './post-text';
 import { saveableDraft } from './submission-controls';
 import { tabContext } from './tab-context';
 
 localizeDocument();
 const elements = popupElements();
 const githubPanel = connectGithubPanel();
+const postText = connectPostTextPanel();
 let state: DraftState | undefined;
 let delivery: { readonly captureId: string; readonly mode: 'quick' | 'tracked' } | undefined;
 
@@ -54,11 +56,11 @@ async function saveCurrentDraft(mode: 'quick' | 'tracked'): Promise<void> {
 
 async function stageCurrentDraft(): Promise<void> {
   if (state === undefined || state.status !== 'ready') return;
-  const readyState = state;
+  const draft = postText.settle(state.draft);
   try {
-    const reply = decodePopupReply(await chrome.runtime.sendMessage(createPopupStageMessage(readyState.draft)));
+    const reply = decodePopupReply(await chrome.runtime.sendMessage(createPopupStageMessage(draft)));
     switch (reply.type) {
-      case 'capture-draft.staged': render(stageDraft(readyState)); return;
+      case 'capture-draft.staged': render(stageDraft(createReadyState(draft))); return;
       case 'protocol.error': render(markDraftError(message('popupErrorStaging'))); return;
       default: return assertNever(reply);
     }
@@ -70,7 +72,9 @@ async function stageCurrentDraft(): Promise<void> {
 async function loadActiveTab(): Promise<void> {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    render(createReadyState(createDraft({ entryPoint: 'popup', tab: tabContext(tab) })));
+    const draft = createDraft({ entryPoint: 'popup', tab: tabContext(tab) });
+    await postText.load(draft, tab?.id);
+    render(createReadyState(draft));
   } catch {
     render(markDraftError(message('popupErrorActiveTab')));
   }

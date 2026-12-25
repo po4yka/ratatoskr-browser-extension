@@ -32,7 +32,7 @@ standard from that document; raising one is a measured change recorded there, ne
 
 1. Require an explicit user action for every capture.
 2. Request the smallest possible permission and host scope.
-3. Minimize payload to URL, selected text, note, capture metadata, and explicit options.
+3. Minimize payload to URL, selected text, the text of an Instagram or Threads post, note, capture metadata, and explicit options.
 4. Persist queue state before network work and use idempotency.
 5. Test service-worker suspension/restart, hostile pages/messages, permission changes, offline retry, and data clearing.
 

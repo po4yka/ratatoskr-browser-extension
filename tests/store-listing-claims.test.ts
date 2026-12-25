@@ -55,10 +55,12 @@ describe('store listing claims', () => {
     expect(listing.summary.length).toBeLessThanOrEqual(132);
   });
 
-  it('says that the selected text stays in the browser and that a server is needed', () => {
+  it('says which text is sent, that other selected text stays in the browser, and that a server is needed', () => {
     const description = listing.description.join('\n');
     expect(listing.summary).not.toMatch(/select/i);
-    expect(description).toMatch(/selected text stays in the browser/i);
+    expect(description).toMatch(/reads the text of that post.*shows it to you.*you can leave it out/i);
+    expect(description).toMatch(/on any other page, selected text stays in the browser/i);
+    expect(listing.privacy.data['Website content']).toMatch(/text of an Instagram or Threads post/);
     expect(description).toMatch(/needs your own Ratatoskr server/i);
   });
 
