@@ -23,9 +23,6 @@
           </div>
           <p aria-live="polite" class="warning" data-role="post-text-note"></p>
         </section>
-        <button data-action="stage" data-i18n="popupStage" type="submit"></button>
-      </form>
-      <div class="stack" data-role="save-actions">
         <fieldset data-role="capture-mode">
           <legend data-i18n="popupModeLegend"></legend>
           <label for="capture-mode-quick"><input aria-describedby="capture-mode-quick-description" id="capture-mode-quick" name="capture-mode" type="radio" value="quick"><span data-i18n="popupModeQuick"></span></label>
@@ -33,8 +30,8 @@
           <label for="capture-mode-tracked"><input aria-describedby="capture-mode-tracked-description" id="capture-mode-tracked" name="capture-mode" type="radio" value="tracked"><span data-i18n="popupModeTracked"></span></label>
           <p data-i18n="popupModeTrackedDescription" id="capture-mode-tracked-description"></p>
         </fieldset>
-        <button data-action="save" data-i18n="popupSave" disabled type="button"></button>
-      </div>
+        <button data-action="save" data-i18n="popupSave" disabled type="submit"></button>
+      </form>
       <section data-role="github-preview" hidden>
         <h2 data-i18n="popupGithubHeading"></h2>
         <p aria-live="polite" data-i18n="popupGithubChecking" data-role="github-availability"></p>

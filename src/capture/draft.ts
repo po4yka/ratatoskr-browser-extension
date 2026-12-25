@@ -56,7 +56,7 @@ export interface CaptureDraft {
 }
 
 export type DraftState =
-  | { readonly draft: CaptureDraft; readonly status: 'ready' | 'staged' | 'queued' | 'submitted' }
+  | { readonly draft: CaptureDraft; readonly status: 'ready' | 'queued' | 'submitted' }
   | { readonly message: string; readonly status: 'error' };
 
 export class CaptureDraftError extends Error {}
@@ -182,22 +182,16 @@ export function createReadyState(draft: CaptureDraft): DraftState {
   return { draft, status: 'ready' };
 }
 
-export function stageDraft(state: DraftState): DraftState {
-  return state.status === 'ready'
-    ? { draft: state.draft, status: 'staged' }
-    : markDraftError('Only a ready draft can be staged.');
-}
-
 export function markDraftSubmitted(state: DraftState): DraftState {
-  return state.status === 'staged'
+  return state.status === 'queued'
     ? { draft: state.draft, status: 'submitted' }
-    : markDraftError('Only a staged draft can be marked as submitted.');
+    : markDraftError('Only a queued draft can be marked as submitted.');
 }
 
 export function markDraftQueued(state: DraftState): DraftState {
-  return state.status === 'staged'
+  return state.status === 'ready'
     ? { draft: state.draft, status: 'queued' }
-    : markDraftError('Only a staged draft can be queued.');
+    : markDraftError('Only a ready draft can be queued.');
 }
 
 export function markDraftError(message: string): DraftState {

@@ -13,11 +13,11 @@ export const messageIds = {
   optionsPairingError: 'optionsPairingError', optionsPairingSent: 'optionsPairingSent', optionsPreferenceError: 'optionsPreferenceError',
   optionsPreferenceSaved: 'optionsPreferenceSaved', optionsRevokeFailed: 'optionsRevokeFailed', optionsRevokeSuccess: 'optionsRevokeSuccess',
   optionsStateUnavailable: 'optionsStateUnavailable', queueEmpty: 'queueEmpty', queueItem: 'queueItem', queueRetained: 'queueRetained',
-  popupErrorActiveTab: 'popupErrorActiveTab', popupErrorDelivery: 'popupErrorDelivery', popupErrorStaging: 'popupErrorStaging',
+  popupErrorActiveTab: 'popupErrorActiveTab', popupErrorDelivery: 'popupErrorDelivery',
   popupPostTextMissing: 'popupPostTextMissing', popupPostTextMoved: 'popupPostTextMoved', popupPostTextPartial: 'popupPostTextPartial',
   popupPostTextSelected: 'popupPostTextSelected', popupPostTextTooLong: 'popupPostTextTooLong',
-  popupStateQueued: 'popupStateQueued', popupStateReady: 'popupStateReady', popupStateRepositoryStaged: 'popupStateRepositoryStaged',
-  popupStateStaged: 'popupStateStaged', popupStateSubmitted: 'popupStateSubmitted',
+  popupStateQueued: 'popupStateQueued', popupStateReady: 'popupStateReady', popupStateRepositoryReady: 'popupStateRepositoryReady',
+  popupStateSubmitted: 'popupStateSubmitted',
 } as const;
 
 export type MessageKey = keyof typeof messageIds;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 interface DraftState {
   readonly draft?: { readonly entryPoint: string; readonly url: string };
-  readonly status: 'ready' | 'staged' | 'submitted' | 'error';
+  readonly status: 'ready' | 'queued' | 'submitted' | 'error';
 }
 
 interface MenuDefinition {
@@ -31,7 +31,7 @@ interface TabContext {
 
 interface ContextMenuApi {
   createCaptureMenuEntries(api: ContextMenusApi): void;
-  listenForCaptureMenus(api: ContextMenusApi, onStaged: (state: DraftState) => void): void;
+  listenForCaptureMenus(api: ContextMenusApi, onDraft: (state: DraftState) => void): void;
 }
 
 async function loadContextMenuApi(): Promise<ContextMenuApi> {
@@ -39,9 +39,9 @@ async function loadContextMenuApi(): Promise<ContextMenuApi> {
 }
 
 describe('capture context menus', () => {
-  it('registers page, link, and selection commands that stage shared drafts', async () => {
+  it('registers page, link, and selection commands that build shared drafts', async () => {
     const created: MenuDefinition[] = [];
-    const staged: DraftState[] = [];
+    const drafts: DraftState[] = [];
     let clickListener: ((info: MenuClickInfo, tab: TabContext) => void) | undefined;
     const api: ContextMenusApi = {
       create: (definition) => created.push(definition),
@@ -50,7 +50,7 @@ describe('capture context menus', () => {
     const { createCaptureMenuEntries, listenForCaptureMenus } = await loadContextMenuApi();
 
     createCaptureMenuEntries(api);
-    listenForCaptureMenus(api, (state) => staged.push(state));
+    listenForCaptureMenus(api, (state) => drafts.push(state));
 
     expect(created).toEqual([
       { contexts: ['page'], id: 'capture-page', title: 'Save page to Ratatoskr' },
@@ -62,10 +62,10 @@ describe('capture context menus', () => {
     clickListener?.({ linkUrl: 'https://other.example.test/reference', menuItemId: 'capture-link' }, tab);
     clickListener?.({ menuItemId: 'capture-selection', selectionText: 'A selected quotation.', }, tab);
 
-    expect(staged).toMatchObject([
-      { draft: { entryPoint: 'page-menu', url: tab.url }, status: 'staged' },
-      { draft: { entryPoint: 'link-menu', url: 'https://other.example.test/reference' }, status: 'staged' },
-      { draft: { entryPoint: 'selection-menu', url: tab.url }, status: 'staged' },
+    expect(drafts).toMatchObject([
+      { draft: { entryPoint: 'page-menu', url: tab.url }, status: 'ready' },
+      { draft: { entryPoint: 'link-menu', url: 'https://other.example.test/reference' }, status: 'ready' },
+      { draft: { entryPoint: 'selection-menu', url: tab.url }, status: 'ready' },
     ]);
   });
 });

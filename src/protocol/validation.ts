@@ -1,7 +1,7 @@
 import { classifyGithubRepository, classifySocialCapture, type CaptureDraft, type SocialCaptureProvider } from '../capture/draft';
 import { acceptsPostText, cleanPostText, postTextFits } from '../capture/post-text';
 import { isCanonicalWireTimestamp } from './wire-timestamp';
-import type { ContentContext, ContentContextMessage, PopupStageDraftMessage, ProtocolError } from './messages';
+import type { ContentContext, ContentContextMessage, ProtocolError } from './messages';
 
 export type UnknownRecord = Record<string, unknown>;
 
@@ -31,10 +31,6 @@ export function isContentContext(value: unknown): value is ContentContext {
     && isString(value.title)
     && isString(value.url)
     && (value.selectionText === undefined || isString(value.selectionText));
-}
-
-export function isPopupStageDraftMessage(value: unknown): value is PopupStageDraftMessage {
-  return isRecord(value) && hasOnlyKeys(value, ['draft', 'protocolVersion', 'type']) && isCaptureDraft(value.draft);
 }
 
 export function isContentContextMessage(value: unknown): value is ContentContextMessage {

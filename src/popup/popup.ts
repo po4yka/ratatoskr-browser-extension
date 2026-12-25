@@ -1,14 +1,12 @@
-import { createDraft, createReadyState, markDraftError, markDraftQueued, stageDraft, type CaptureDraft, type DraftState } from '../capture/draft';
+import { createDraft, createReadyState, markDraftError, markDraftQueued, type CaptureDraft, type DraftState } from '../capture/draft';
 import { localizeDocument, message } from '../i18n/messages';
 import { createPopupSubmitMessage, decodeCaptureQueuedReply } from '../protocol/article-submission';
 import { createCaptureStatusMessage, decodeCaptureStatusReply, type CaptureStatusReply } from '../protocol/capture-status';
-import { assertNever, createPopupStageMessage, decodePopupReply } from '../protocol/messages';
 import { decodeOptionsReply, optionsMessages } from '../protocol/options-control';
 import { popupElements, selectMode, selectedMode } from './elements';
 import { connectGithubPanel } from './github-panel';
 import { localizedOperationMessage, operationIsTerminal, retryableOperation } from './operation-panel';
 import { connectPostTextPanel } from './post-text';
-import { saveableDraft } from './submission-controls';
 import { tabContext } from './tab-context';
 
 localizeDocument();
@@ -16,12 +14,12 @@ const elements = popupElements();
 const githubPanel = connectGithubPanel();
 const postText = connectPostTextPanel();
 let state: DraftState | undefined;
+let saving = false;
 let delivery: { readonly captureId: string; readonly mode: 'quick' | 'tracked' } | undefined;
 
 if (elements !== undefined) {
-  elements.form.addEventListener('submit', (event) => { event.preventDefault(); void stageCurrentDraft(); });
-  elements.save.addEventListener('click', () => void saveCurrentDraft(selectedMode(elements)));
-  elements.retry.addEventListener('click', () => delivery === undefined ? undefined : void saveCurrentDraft(delivery.mode));
+  elements.form.addEventListener('submit', (event) => { event.preventDefault(); void saveFrom('ready', selectedMode(elements)); });
+  elements.retry.addEventListener('click', () => delivery === undefined ? undefined : void saveFrom('queued', delivery.mode));
   void initialize();
 }
 
@@ -40,32 +38,23 @@ async function loadPreference(): Promise<void> {
   }
 }
 
-async function saveCurrentDraft(mode: 'quick' | 'tracked'): Promise<void> {
-  const draft = saveableDraft(state);
-  if (draft === undefined || draft.github !== undefined) return;
+// The first save makes the one capture of this popup. Only the retry after a failed operation makes a new one.
+async function saveFrom(status: 'queued' | 'ready', mode: 'quick' | 'tracked'): Promise<void> {
+  if (elements === undefined || saving || state?.status !== status || state.draft.github !== undefined) return;
+  saving = true;
+  elements.save.disabled = true;
+  elements.retry.hidden = true;
+  const draft = postText.settle(state.draft);
   try {
     const reply = decodeCaptureQueuedReply(await chrome.runtime.sendMessage(createPopupSubmitMessage(draft, mode)));
     if (reply.type !== 'capture.queued') throw new Error('queue-unavailable');
     delivery = { captureId: reply.captureId, mode: reply.mode };
-    render(markDraftQueued({ draft, status: 'staged' }));
+    render(markDraftQueued(createReadyState(draft)));
     startTracking(reply);
   } catch {
     render(markDraftError(message('popupErrorDelivery')));
-  }
-}
-
-async function stageCurrentDraft(): Promise<void> {
-  if (state === undefined || state.status !== 'ready') return;
-  const draft = postText.settle(state.draft);
-  try {
-    const reply = decodePopupReply(await chrome.runtime.sendMessage(createPopupStageMessage(draft)));
-    switch (reply.type) {
-      case 'capture-draft.staged': render(stageDraft(createReadyState(draft))); return;
-      case 'protocol.error': render(markDraftError(message('popupErrorStaging'))); return;
-      default: return assertNever(reply);
-    }
-  } catch {
-    render(markDraftError(message('popupErrorStaging')));
+  } finally {
+    saving = false;
   }
 }
 
@@ -85,10 +74,11 @@ function render(nextState: DraftState): void {
   state = nextState;
   const draft = nextState.status === 'error' ? undefined : nextState.draft;
   elements.root.dataset.state = nextState.status;
-  elements.stage.disabled = nextState.status !== 'ready';
-  elements.save.disabled = nextState.status !== 'staged' || draft?.github !== undefined;
+  const saveable = nextState.status === 'ready' && draft?.github === undefined;
+  elements.save.disabled = !saveable;
+  for (const mode of elements.modes) mode.disabled = !saveable;
   renderDraft(draft);
-  githubPanel?.present(draft, nextState.status === 'staged');
+  githubPanel?.present(draft, nextState.status === 'ready');
   elements.status.textContent = stateMessage(nextState);
 }
 
@@ -101,8 +91,7 @@ function renderDraft(draft: CaptureDraft | undefined): void {
 
 function stateMessage(nextState: DraftState): string {
   switch (nextState.status) {
-    case 'ready': return message('popupStateReady');
-    case 'staged': return message(nextState.draft.github === undefined ? 'popupStateStaged' : 'popupStateRepositoryStaged');
+    case 'ready': return message(nextState.draft.github === undefined ? 'popupStateReady' : 'popupStateRepositoryReady');
     case 'queued': return message('popupStateQueued');
     case 'submitted': return message('popupStateSubmitted');
     case 'error': return nextState.message;

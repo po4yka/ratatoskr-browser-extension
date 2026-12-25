@@ -8,7 +8,7 @@ lint/typecheck/test/build tooling, a strict extension-pages CSP, deterministic C
 and Firefox MV3 packaging verified by golden and archive-smoke tests, deterministic store
 listing generation, and `.github/workflows/ci.yml` running the gate below.
 Device pairing, authenticated URL-only Platform capture submission, and operation polling are
-implemented. Explicitly staged capture drafts are persisted in a bounded local queue with
+implemented. Explicitly saved captures are persisted in a bounded local queue with
 idempotency and MV3 retry recovery. Quick save returns after durable queueing; tracked save stores
 the accepted operation ID and recovers polling after worker restart.
 

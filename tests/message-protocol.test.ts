@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-interface CaptureDraft {
-  readonly captureKind: 'page';
-  readonly entryPoint: 'popup';
-  readonly sourcePageUrl: string;
-  readonly title: string;
-  readonly url: string;
-}
-
 interface ProtocolApi {
   createContentContextMessage(context: { readonly title: string; readonly url: string }): unknown;
-  createPopupStageMessage(draft: CaptureDraft): unknown;
   handleWorkerMessage(
     message: unknown,
     context: { readonly extensionId: string; readonly sender: { readonly id?: string; readonly tab?: { readonly id?: number } } },
@@ -48,22 +39,10 @@ async function loadQueueProtocolApi(): Promise<QueueProtocolApi> {
   return (await import(new URL('../src/protocol/queue-inspection.ts', import.meta.url).href)) as QueueProtocolApi;
 }
 
-const draft: CaptureDraft = {
-  captureKind: 'page',
-  entryPoint: 'popup',
-  sourcePageUrl: 'https://example.test/source',
-  title: 'Example page',
-  url: 'https://example.test/source',
-};
-
 describe('extension runtime message protocol', () => {
-  it('round-trips known popup and content-script messages through the worker', async () => {
-    const { createContentContextMessage, createPopupStageMessage, handleWorkerMessage } = await loadProtocolApi();
+  it('round-trips a known content-script message through the worker', async () => {
+    const { createContentContextMessage, handleWorkerMessage } = await loadProtocolApi();
 
-    expect(handleWorkerMessage(createPopupStageMessage(draft), { extensionId: 'extension-id', sender: { id: 'extension-id' } })).toEqual({
-      protocolVersion: 1,
-      type: 'capture-draft.staged',
-    });
     expect(
       handleWorkerMessage(
         createContentContextMessage({ title: 'Example page', url: 'https://example.test/source' }),
@@ -78,7 +57,7 @@ describe('extension runtime message protocol', () => {
   it('rejects unknown versions, message discriminants, malformed payloads, and unexpected senders', async () => {
     const { handleWorkerMessage } = await loadProtocolApi();
 
-    expect(handleWorkerMessage({ protocolVersion: 2, type: 'popup.stage-draft' }, { extensionId: 'extension-id', sender: { id: 'extension-id' } })).toEqual({
+    expect(handleWorkerMessage({ protocolVersion: 2, type: 'content-context' }, { extensionId: 'extension-id', sender: { id: 'extension-id' } })).toEqual({
       code: 'unsupported-protocol-version',
       protocolVersion: 1,
       type: 'protocol.error',
@@ -88,7 +67,7 @@ describe('extension runtime message protocol', () => {
       protocolVersion: 1,
       type: 'protocol.error',
     });
-    expect(handleWorkerMessage({ protocolVersion: 1, type: 'popup.stage-draft' }, { extensionId: 'extension-id', sender: { id: 'extension-id' } })).toEqual({
+    expect(handleWorkerMessage({ protocolVersion: 1, type: 'content-context' }, { extensionId: 'extension-id', sender: { id: 'extension-id' } })).toEqual({
       code: 'invalid-message',
       protocolVersion: 1,
       type: 'protocol.error',

@@ -8,7 +8,6 @@ Every message has `protocolVersion: 1`, a known `type`, and exactly the fields o
 
 | Request | From | Reply |
 |---|---|---|
-| `popup.stage-draft` | extension page | `capture-draft.staged` |
 | `popup.submit-draft` | extension page | `capture.queued` |
 | `capture.status` | extension page | `capture.status` |
 | `popup.preference.read` | the popup page | `capture.preference` |
