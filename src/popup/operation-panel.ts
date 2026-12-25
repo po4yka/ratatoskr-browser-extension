@@ -16,7 +16,8 @@ export function operationMessage(operation: CaptureOperationStatus | undefined):
 
 export function localizedOperationMessage(operation: CaptureOperationStatus | undefined): string {
   if (operation === undefined) return message('operationWaiting');
-  return localizedSocialMessage(operation) ?? localizedGenericMessage(operation);
+  const text = localizedSocialMessage(operation) ?? localizedGenericMessage(operation);
+  return operation.missing === true ? message('operationMissing', [text]) : text;
 }
 
 function localizedSocialMessage(operation: CaptureOperationStatus): string | undefined {

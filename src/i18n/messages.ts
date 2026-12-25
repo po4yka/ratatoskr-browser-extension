@@ -7,7 +7,7 @@ export const messageIds = {
   menuCaptureFailed: 'menuCaptureFailed', menuCaptureGithubLink: 'menuCaptureGithubLink', menuCaptureGithubPage: 'menuCaptureGithubPage',
   menuCaptureGithubSelection: 'menuCaptureGithubSelection', menuCaptureQueued: 'menuCaptureQueued',
   menuCaptureQueueFull: 'menuCaptureQueueFull', menuCaptureTooLarge: 'menuCaptureTooLarge', menuCaptureUnsupported: 'menuCaptureUnsupported',
-  operationGeneric: 'operationGeneric', operationPartialSocial: 'operationPartialSocial', operationRetryAvailable: 'operationRetryAvailable',
+  operationGeneric: 'operationGeneric', operationMissing: 'operationMissing', operationPartialSocial: 'operationPartialSocial', operationRetryAvailable: 'operationRetryAvailable',
   operationRetryUnavailable: 'operationRetryUnavailable', operationSocialUnavailable: 'operationSocialUnavailable', operationWaiting: 'operationWaiting',
   optionsClearBlocked: 'optionsClearBlocked', optionsClearIncomplete: 'optionsClearIncomplete', optionsClearSuccess: 'optionsClearSuccess',
   optionsPairingError: 'optionsPairingError', optionsPairingSent: 'optionsPairingSent', optionsPreferenceError: 'optionsPreferenceError',
