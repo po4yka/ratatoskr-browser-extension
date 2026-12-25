@@ -42,12 +42,12 @@ describe('cleaning a post text', () => {
 });
 
 describe('a draft with a post text', () => {
-  it('accepts a text for Instagram and Threads only', () => {
+  it('accepts a text for each provider, from the popup and the selection command only', () => {
     expect(isCaptureDraft(postDraft('Text'))).toBe(true);
     expect(isCaptureDraft(postDraft('Text', instagramUrl))).toBe(true);
     const social = postDraft('Text').social;
-    const x = createDraft({ entryPoint: 'popup', tab: { url: xUrl } });
-    expect(isCaptureDraft({ ...x, social: { ...x.social, text: 'Text' } })).toBe(false);
+    expect(isCaptureDraft(postDraft('Text', xUrl))).toBe(true);
+    expect(isCaptureDraft({ ...postDraft('Text'), url: page.url })).toBe(false);
     expect(isCaptureDraft({ ...postDraft('Text'), entryPoint: 'page-menu', social })).toBe(false);
     expect(isCaptureDraft({ ...postDraft('Text'), captureKind: 'link', entryPoint: 'link-menu', social })).toBe(false);
   });
@@ -71,8 +71,14 @@ describe('menu commands on a post', () => {
     expect(createDraft({ entryPoint: 'link-menu', linkUrl: instagramUrl, tab: page }).social).not.toHaveProperty('text');
   });
 
-  it('keeps a selection of any other page, X included, in the browser', () => {
-    for (const url of [xUrl, page.url]) {
+  it('sends the selected text of an X post', () => {
+    const draft = createDraft({ entryPoint: 'selection-menu', selectionText: 'Chosen', tab: { url: xUrl } });
+    expect(draft.social).toMatchObject({ provider: 'x', text: 'Chosen' });
+    expect(isCaptureDraft(draft)).toBe(true);
+  });
+
+  it('keeps a selection of any other page in the browser', () => {
+    for (const url of ['https://x.com/example_author', page.url]) {
       const draft = createDraft({ entryPoint: 'selection-menu', selectionText: 'Private', tab: { url } });
       expect(draft.selectionText).toBe('Private');
       expect(draft.social ?? {}).not.toHaveProperty('text');

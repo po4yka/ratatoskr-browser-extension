@@ -132,7 +132,7 @@ analysis, search, or any Platform session other than its own device credential.
 3. **Minimal payload.** Never send cookies, page storage, authorization headers, form or password
    values, history, hidden API responses, the DOM or unrelated selected or clipboard content. A
    screenshot needs an explicit request and a confirmation. Extraction happens on the server. The one
-   exception is the text of an Instagram or Threads post, as plain text and never as markup: opening the
+   exception is the text of an X, Instagram or Threads post, as plain text and never as markup: opening the
    popup on the permalink of a post reads the page once, in the top frame, and the popup shows the text,
    says where it goes and lets the user leave it out before anything is sent. On such a page the
    selection command also sends the selected text. Read nothing on any other page, at any other time or
@@ -154,7 +154,7 @@ analysis, search, or any Platform session other than its own device credential.
 8. **Social provenance.** An X, Instagram or Threads capture is `browser_extension` acquisition with
    `explicit_user_capture` authority. Never claim a native bookmark or Saved state, because
    `ratatoskr-x` owns authoritative X bookmarks. A post text is what the page showed to the user, not a
-   statement of the provider, and an X capture sends none. Route a permalink to a provider only when it matches
+   statement of the provider. Route a permalink to a provider only when it matches
    the grammar in `README.md`.
 9. **GitHub modes.** `metadata`, `track` and `star` stay separate. `star` is an external write: it needs
    a connected account, the scope, its own confirmation and an idempotency key, and no default or

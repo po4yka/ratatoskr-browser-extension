@@ -5,7 +5,7 @@
   "description": [
     "Explicitly save the current page or a link to your own Ratatoskr server. Use the toolbar popup or the context menu. Nothing is saved until you ask for it.",
     "This extension needs your own Ratatoskr server. Pair it once on the options page with the HTTPS address of the server and a one-time code. Without a server, captures only wait in the browser.",
-    "The server receives the address of the page or link, and for an X, Instagram or Threads post also the provider and the time of the capture. When you open the popup on an Instagram or Threads post, it reads the text of that post, or the text that you selected there, and shows it to you. The text is sent only when you save, and you can leave it out. On such a page, the menu command for selected text sends the selection. The title is never sent. On any other page, selected text stays in the browser, and is deleted with the capture 24 hours after delivery.",
+    "The server receives the address of the page or link, and for an X, Instagram or Threads post also the provider and the time of the capture. When you open the popup on an X, Instagram or Threads post, it reads the text of that post, or the text that you selected there, and shows it to you. The text is sent only when you save, and you can leave it out. On such a page, the menu command for selected text sends the selection. The title is never sent. On any other page, selected text stays in the browser, and is deleted with the capture 24 hours after delivery.",
     "Captures wait in a queue while the server cannot be reached, and a retry never creates a second copy. If your server offers it, you can also add a GitHub repository, request a backup of it, or star it after a separate confirmation. Opening the popup on a repository page asks your server for a preview of that repository.",
     "Reviewed extension permissions: activeTab, alarms, contextMenus, scripting, storage. Access to the address of your server is optional, and is requested when you pair. Ratatoskr does not read cookies, browser history, passwords, or network traffic, and holds no analytics or advertising."
   ],
@@ -25,20 +25,20 @@
   "firefoxReviewerNotes": "The files in the package are bundled from TypeScript with esbuild and are not minified. The uploaded source archive builds them: use the Node version in .nvmrc, then run npm ci and npm run build. The result is dist/firefox. The popup and the context menu work without a server and store the capture locally. Delivery needs a paired Ratatoskr server.",
   "privacy": {
     "policyUrl": "https://github.com/po4yka/ratatoskr-browser-extension/blob/main/docs/PRIVACY.md",
-    "singlePurpose": "Save the page or link that the user chooses to the user's own Ratatoskr server: its address, and for an Instagram or Threads post its text.",
+    "singlePurpose": "Save the page or link that the user chooses to the user's own Ratatoskr server: its address, and for an X, Instagram or Threads post its text.",
     "remoteCode": "No. All code is in the package, and the content security policy allows scripts only from the package.",
     "justifications": {
       "activeTab": "Reads the address and title of the current tab after the user opens the popup or chooses a context-menu command. The access is temporary and belongs to that action.",
       "alarms": "Wakes the background worker to retry a capture that could not be delivered, to remove old entries from the local queue, and to clear the result of a menu command from the toolbar button after one minute. It starts no page access.",
-      "contextMenus": "Adds three commands that save the page, a link, or the page of the selected text when the user chooses them. On an Instagram or Threads post the last one also sends the selected text.",
-      "scripting": "Reads the text of the open Instagram or Threads post, or the text that the user selected there, when the user opens the popup on that post. One function of the package runs once in the top frame, with the temporary access of activeTab. The popup shows the text, says that it goes to the server of the user, and lets the user leave it out. It runs on no other page and never in the background.",
+      "contextMenus": "Adds three commands that save the page, a link, or the page of the selected text when the user chooses them. On an X, Instagram or Threads post the last one also sends the selected text.",
+      "scripting": "Reads the text of the open X, Instagram or Threads post, or the text that the user selected there, when the user opens the popup on that post. One function of the package runs once in the top frame, with the temporary access of activeTab. The popup shows the text, says that it goes to the server of the user, and lets the user leave it out. It runs on no other page and never in the background.",
       "storage": "Keeps the queue of captures, the credential of the paired device, the state of tracked saves and the settings on this computer. Synced storage is not used.",
       "https://*/*": "Optional. The user enters the address of their own server, which can be any HTTPS origin, so it cannot be listed in advance. The options page requests only that one origin, and it is used for the API of the server, never for page access."
     },
     "data": {
       "Authentication information": "The one-time pairing code and the tokens of the paired device, sent only to the server that the user paired.",
       "Web history": "The address of each page or link that the user chooses to save. On a GitHub repository page, opening the popup also sends the address of the repository to show a preview. Pages that the user only visits are never recorded.",
-      "Website content": "The address of a link that the user saves, and the text of an Instagram or Threads post that the popup showed to the user or that the user selected on its page. The user can leave the text out. The page title, and text selected on any other page, stay in the browser."
+      "Website content": "The address of a link that the user saves, and the text of an X, Instagram or Threads post that the popup showed to the user or that the user selected on its page. The user can leave the text out. The page title, and text selected on any other page, stay in the browser."
     }
   }
 }

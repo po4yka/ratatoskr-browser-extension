@@ -2,7 +2,7 @@
 
 > Last changed: 2026-12-25
 
-The extension saves the address of a page or link, and the text of an Instagram or Threads post, to a
+The extension saves the address of a page or link, and the text of an X, Instagram or Threads post, to a
 Ratatoskr server that you run or chose. It works
 only when you open the popup or use a context-menu command. It never records the pages that you only visit.
 
@@ -15,7 +15,7 @@ nothing, and there is no analytics, advertising or other third party.
 |---|---|
 | The address of the page or link | when you save it |
 | The provider (X, Instagram or Threads) and the time of the capture | when you save a post of that provider |
-| The text of an Instagram or Threads post, or the text that you selected on its page | when you save the post from the popup, which shows the text first and lets you leave it out, or when you choose “Save selected text to Ratatoskr” on its page |
+| The text of an X, Instagram or Threads post, or the text that you selected on its page | when you save the post from the popup, which shows the text first and lets you leave it out, or when you choose “Save selected text to Ratatoskr” on its page |
 | The address of a GitHub repository, and the action that you chose | when you open the popup on a repository page, for the preview, and when you confirm an action |
 | The one-time pairing code | when you pair the browser |
 | The tokens of the paired device | with each request to the server, and when they are renewed or revoked |
@@ -35,7 +35,7 @@ synced.
 | Data | How long |
 |---|---|
 | A capture that waits for delivery: address, title, source page and selected text | until it is delivered or fails, at most 30 days |
-| The text of an Instagram or Threads post, or your selection there | with the waiting capture; deleted when your server accepts the capture, or when the capture fails for good |
+| The text of an X, Instagram or Threads post, or your selection there | with the waiting capture; deleted when your server accepts the capture, or when the capture fails for good |
 | A delivered capture, with the same data except that text, and the state of a tracked save | 24 hours after delivery |
 | A failed capture | 24 hours after you saw it on the options page, or 30 days after it failed |
 | The device tokens and the address of the server | until you revoke the device or clear all data |

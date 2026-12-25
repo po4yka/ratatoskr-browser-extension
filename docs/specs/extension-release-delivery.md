@@ -6,7 +6,7 @@ Store material, store publication and the evidence of a composed-workspace run. 
 
 - `npm run store-assets` generates the Chromium and Firefox descriptions, metadata, the answers for the Chrome privacy form and a checksum index from `store/listing.json`, and copies the committed screenshots and promo tile. The same inputs give byte-identical output.
 - Permission and privacy claims in the listing agree with both packaged manifests. Generation fails when the permission claims differ.
-- The summary is the short description of the manifest. The listing says that a server is needed that the text of an Instagram or Threads post is sent after the popup showed it, and that text selected on any other page stays in the browser.
+- The summary is the short description of the manifest. The listing says that a server is needed that the text of an X, Instagram or Threads post is sent after the popup showed it, and that text selected on any other page stays in the browser.
 - The licence of the listing is the licence in `LICENSE`. Firefox gets it as a custom licence with the full text, because the predefined list of Mozilla has no BSD-3-Clause.
 - Both listings link to [`docs/PRIVACY.md`](../PRIVACY.md).
 - The tests check the dimensions, the format, the locale, the permission claims and the prohibited claims.

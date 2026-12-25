@@ -1,10 +1,14 @@
 import { withPostText, type CaptureDraft } from '../capture/draft';
-import { acceptsPostText, cleanPostText, maxPostTextBytes, postTextFits } from '../capture/post-text';
+import { cleanPostText, maxPostTextBytes, postTextFits } from '../capture/post-text';
 import { readPostFromPage, type PostReading } from '../content/post-text';
+import { readXPostFromPage } from '../content/x-post-text';
 import { message, type MessageKey } from '../i18n/messages';
 import { hasOnlyKeys, isRecord } from '../protocol/validation';
 
 const readTimeoutMs = 5_000;
+
+// The page shows a text that is not the whole text of the author.
+const refusedNotes: Partial<Record<PostReading['source'], MessageKey>> = { cut: 'popupPostTextCut', translation: 'popupPostTextTranslation' };
 
 interface PostText {
   readonly note?: MessageKey;
@@ -23,10 +27,11 @@ export function connectPostTextPanel(): PostTextPanel {
   let shown: PostText = { text: '' };
   return {
     load: async (draft, tabId) => {
-      if (elements === undefined || tabId === undefined || !acceptsPostText(draft.social?.provider)) return;
+      if (elements === undefined || tabId === undefined || draft.social === undefined) return;
       shown = await readPostText(draft, tabId);
       elements.panel.hidden = false;
       elements.selectionRow.hidden = true;
+      elements.xNote.hidden = draft.social.provider !== 'x';
       elements.consent.hidden = shown.text === '';
       elements.include.disabled = shown.text === '';
       elements.include.checked = shown.text !== '';
@@ -45,6 +50,8 @@ async function readPostText(draft: CaptureDraft, tabId: number): Promise<PostTex
   const reading = await readPage(draft, tabId);
   if (reading === undefined) return { note: 'popupPostTextMissing', text: '' };
   if (reading.url !== draft.url) return { note: 'popupPostTextMoved', text: '' };
+  const refused = refusedNotes[reading.source];
+  if (refused !== undefined) return { note: refused, text: '' };
   const text = cleanPostText(reading.text);
   if (reading.tooLong || !postTextFits(text)) return { note: 'popupPostTextTooLong', text: '' };
   return text === '' ? { note: 'popupPostTextMissing', text } : withNote(reading, text);
@@ -59,13 +66,18 @@ async function readPage(draft: CaptureDraft, tabId: number): Promise<PostReading
   const code = /\/([^/]+)\/?$/.exec(new URL(draft.url).pathname)?.[1] ?? '';
   try {
     // Without `allFrames` the browser runs the function in the top frame only.
-    const injection = chrome.scripting.executeScript({ args: [{ code, maxLength: maxPostTextBytes }], func: readPostFromPage, target: { tabId } });
+    const func = readerFor(draft);
+    const injection = chrome.scripting.executeScript({ args: [{ code, maxLength: maxPostTextBytes }], func, target: { tabId } });
     const results = await Promise.race([injection, timeout()]);
     const result: unknown = results?.[0]?.result;
     return isPostReading(result) ? result : undefined;
   } catch {
     return undefined;
   }
+}
+
+function readerFor(draft: CaptureDraft): typeof readPostFromPage {
+  return draft.social?.provider === 'x' ? readXPostFromPage : readPostFromPage;
 }
 
 // A page that never finishes loading must not keep the link from being saved.
@@ -76,7 +88,7 @@ function timeout(): Promise<undefined> {
 function isPostReading(value: unknown): value is PostReading {
   return isRecord(value) && hasOnlyKeys(value, ['partial', 'source', 'text', 'tooLong', 'url'])
     && [value.partial, value.tooLong].every((flag) => typeof flag === 'boolean')
-    && ['none', 'post', 'selection'].some((source) => source === value.source)
+    && ['cut', 'none', 'post', 'selection', 'translation'].some((source) => source === value.source)
     && [value.text, value.url].every((text) => typeof text === 'string');
 }
 
@@ -87,6 +99,7 @@ interface PanelElements {
   readonly panel: HTMLElement;
   readonly selectionRow: HTMLElement;
   readonly value: HTMLElement;
+  readonly xNote: HTMLElement;
 }
 
 function panelElements(): PanelElements | undefined {
@@ -97,6 +110,7 @@ function panelElements(): PanelElements | undefined {
     panel: document.querySelector<HTMLElement>('[data-role="post-text"]'),
     selectionRow: document.querySelector<HTMLElement>('[data-role="draft-selection-row"]'),
     value: document.querySelector<HTMLElement>('[data-role="post-text-value"]'),
+    xNote: document.querySelector<HTMLElement>('[data-role="post-text-x"]'),
   };
   return Object.values(elements).some((value) => value === null) ? undefined : elements as PanelElements;
 }

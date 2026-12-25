@@ -3,6 +3,7 @@ import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CaptureDraft } from '../src/capture/draft';
 import { isCaptureDraft } from '../src/protocol/validation';
+import { newPost, newReply, xUrl } from './support/x-page';
 import { injectInto, instagramUrl, pageAt, paragraph, selectText, threadsPost, threadsUrl } from './support/social-page';
 
 const markup = readFileSync(new URL('../src/popup/index.html', import.meta.url), 'utf8').replace(/<script.*<\/script>/, '');
@@ -39,7 +40,7 @@ async function openPopup(input: { readonly answer?: (injection: Injection) => un
       find('[data-action="save"]').click();
       await vi.waitFor(() => expect(find('main').dataset.state).toBe('queued'));
     },
-    text: find('[data-role="post-text-value"]'),
+    text: find('[data-role="post-text-value"]'), xNote: find('[data-role="post-text-x"]'),
   };
 }
 
@@ -84,6 +85,28 @@ describe('post text in the popup', () => {
     expect(popup.note()).toMatch(/you selected/i);
   });
 
+  it('reads an X post by its own rules, sends the text, and says that X can be asked without it', async () => {
+    const page = pageAt(xUrl, newPost({ body: 'Own text' }) + newReply({ body: 'Reply', id: '1000000000000000002' }));
+    const popup = await openPopup({ page, url: xUrl });
+    expect(popup.text.textContent).toBe('Own text');
+    expect(popup.xNote.hidden).toBe(false);
+    expect(popup.xNote.textContent).toMatch(/without this text.*server.*X/i);
+    await popup.save();
+    expect(popup.messages.find(({ draft }) => draft !== undefined)?.draft?.social).toMatchObject({ provider: 'x', text: 'Own text' });
+    expect((await openPopup({ page: ownPost(), url: threadsUrl })).xNote.hidden).toBe(true);
+  });
+
+  it.each([
+    { name: 'cut', note: /only a part.*only the link is sent.*open the whole text/i, post: { body: 'Long <button>Show more</button>' } },
+    { name: 'translated', note: /translation.*only the link is sent.*Show original/i, post: { body: 'Translated', lang: null } },
+  ])('sends the link of an X post alone when its text is $name, and says why', async ({ note, post }) => {
+    const popup = await openPopup({ page: pageAt(xUrl, newPost(post)), url: xUrl });
+    expect(popup.note()).toMatch(note);
+    expect(popup.xNote.hidden).toBe(false);
+    await popup.save();
+    expect(popup.messages.find(({ draft }) => draft !== undefined)?.draft?.social).not.toHaveProperty('text');
+  });
+
   it('names the way out when it found no text', async () => {
     const popup = await openPopup({ page: pageAt(threadsUrl, ''), url: threadsUrl });
     expect(popup.note()).toMatch(/select the text of the post.*open this window again/i);
@@ -117,7 +140,7 @@ describe('post text in the popup', () => {
   });
 
   it.each([
-    'https://example.test/article', 'https://x.com/example_author/status/1234567890', 'https://www.instagram.com/example.author/',
+    'https://example.test/article', 'https://x.com/example_author', 'https://www.instagram.com/example.author/',
     'https://www.threads.com/@example.author', 'https://github.com/owner/repository',
   ])('injects nothing on %s', async (url) => {
     const popup = await openPopup({ url });

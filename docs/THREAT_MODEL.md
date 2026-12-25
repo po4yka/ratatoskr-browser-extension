@@ -2,7 +2,7 @@
 
 ## Assets
 
-Device credential, private current-page URL/selection/note, the text of an Instagram or Threads post, capture intent, Platform endpoint, queue, browser permissions, and package/update integrity.
+Device credential, private current-page URL/selection/note, the text of an X, Instagram or Threads post, capture intent, Platform endpoint, queue, browser permissions, and package/update integrity.
 
 ## Threats and controls
 
