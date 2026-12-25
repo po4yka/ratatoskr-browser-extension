@@ -2,7 +2,6 @@ import {
   createDraft,
   createReadyState,
   markDraftError,
-  stageDraft,
   type CaptureDraftInput,
   type DraftState,
   type TabContext,
@@ -44,7 +43,7 @@ export function createCaptureMenuEntries(api: Pick<ContextMenusApi, 'create'>): 
 // The browser does not keep a listener, so this runs synchronously at every start of the worker.
 export function listenForCaptureMenus(
   api: Pick<ContextMenusApi, 'onClicked'>,
-  onStaged: (state: DraftState) => void,
+  onDraft: (state: DraftState) => void,
 ): void {
   api.onClicked.addListener((info, tab) => {
     const input = draftInputForMenu(info, tab);
@@ -52,9 +51,9 @@ export function listenForCaptureMenus(
       return;
     }
     try {
-      onStaged(stageDraft(createReadyState(createDraft(input))));
+      onDraft(createReadyState(createDraft(input)));
     } catch (error) {
-      onStaged(markDraftError(errorMessage(error)));
+      onDraft(markDraftError(errorMessage(error)));
     }
   });
 }
@@ -73,5 +72,5 @@ function draftInputForMenu(info: MenuClickInfo, tab: TabContext): CaptureDraftIn
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'The capture draft could not be staged.';
+  return error instanceof Error ? error.message : 'The capture draft could not be built.';
 }

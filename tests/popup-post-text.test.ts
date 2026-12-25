@@ -31,21 +31,19 @@ async function openPopup(input: { readonly answer?: (injection: Injection) => un
   });
   await import('../src/popup/popup');
   const find = <T extends HTMLElement>(selector: string) => popup.window.document.querySelector(selector) as T;
-  await vi.waitFor(() => expect(find<HTMLButtonElement>('[data-action="stage"]').disabled).toBe(false));
+  await vi.waitFor(() => expect(find('main').dataset.state).toBe('ready'));
   return {
     include: find<HTMLInputElement>('[data-role="post-text-include"]'), injections, messages,
     note: () => find('[data-role="post-text-note"]').textContent, panel: find('[data-role="post-text"]'),
-    save: () => find('[data-action="save"]').click(),
-    stage: async () => {
-      find('[data-action="stage"]').click();
-      await vi.waitFor(() => expect(find('main').dataset.state).toBe('staged'));
+    save: async () => {
+      find('[data-action="save"]').click();
+      await vi.waitFor(() => expect(find('main').dataset.state).toBe('queued'));
     },
     text: find('[data-role="post-text-value"]'),
   };
 }
 
 function reply(message: SentMessage): unknown {
-  if (message.type === 'popup.stage-draft') return { protocolVersion: 1, type: 'capture-draft.staged' };
   if (message.type === 'popup.submit-draft') return { captureId: 'capture', mode: 'quick', protocolVersion: 1, status: 'queued', type: 'capture.queued' };
   return undefined;
 }
@@ -63,22 +61,17 @@ describe('post text in the popup', () => {
     expect(popup.panel.textContent).toMatch(/your Ratatoskr server/);
     expect(JSON.stringify(popup.messages)).not.toContain('Own text');
 
-    await popup.stage();
-    popup.save();
-    await vi.waitFor(() => expect(popup.messages.filter(({ draft }) => draft !== undefined)).toHaveLength(2));
-    for (const { draft } of popup.messages.filter((message) => message.draft !== undefined)) {
-      expect(draft?.social?.text).toBe('Own text\n<b>second</b>');
-      expect(isCaptureDraft(draft)).toBe(true);
-    }
+    await popup.save();
+    const sent = popup.messages.filter(({ draft }) => draft !== undefined);
+    expect(sent.map(({ draft }) => draft?.social?.text)).toEqual(['Own text\n<b>second</b>']);
+    expect(isCaptureDraft(sent[0]?.draft)).toBe(true);
   });
 
   it('sends the link alone when the user leaves the text out, and fixes the choice after the first click', async () => {
     const popup = await openPopup({ page: ownPost(), url: threadsUrl });
     popup.include.click();
-    await popup.stage();
+    await popup.save();
     expect(popup.include.disabled).toBe(true);
-    popup.save();
-    await vi.waitFor(() => expect(popup.messages.filter(({ draft }) => draft !== undefined)).toHaveLength(2));
     expect(JSON.stringify(popup.messages)).not.toContain('Own text');
     expect(popup.messages.find(({ draft }) => draft !== undefined)?.draft?.social?.provider).toBe('threads');
   });
@@ -95,7 +88,7 @@ describe('post text in the popup', () => {
     const popup = await openPopup({ page: pageAt(threadsUrl, ''), url: threadsUrl });
     expect(popup.note()).toMatch(/select the text of the post.*open this window again/i);
     expect(popup.include.disabled).toBe(true);
-    await popup.stage();
+    await popup.save();
     expect(popup.messages.find(({ draft }) => draft !== undefined)?.draft?.social).not.toHaveProperty('text');
   });
 
@@ -105,7 +98,7 @@ describe('post text in the popup', () => {
     expect(long.note()).toMatch(/too long/i);
     const bytes = await openPopup({ answer: () => ({ ...reading, text: 'я'.repeat(40_000) }), url: threadsUrl });
     expect(bytes.note()).toMatch(/too long/i);
-    await bytes.stage();
+    await bytes.save();
     expect(bytes.messages.find(({ draft }) => draft !== undefined)?.draft?.social).not.toHaveProperty('text');
   });
 
@@ -119,7 +112,7 @@ describe('post text in the popup', () => {
     const popup = await openPopup({ answer, url: threadsUrl });
     expect(popup.text.textContent).toBe('');
     expect(popup.note()).not.toBe('');
-    await popup.stage();
+    await popup.save();
     expect(popup.messages.find(({ draft }) => draft !== undefined)?.draft?.social).not.toHaveProperty('text');
   });
 

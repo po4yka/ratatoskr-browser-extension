@@ -8,7 +8,6 @@ export interface PopupElements {
   readonly root: HTMLElement;
   readonly save: HTMLButtonElement;
   readonly selection: HTMLOutputElement;
-  readonly stage: HTMLButtonElement;
   readonly status: HTMLElement;
   readonly title: HTMLOutputElement;
   readonly url: HTMLOutputElement;
@@ -25,7 +24,6 @@ export function popupElements(): PopupElements | undefined {
     root: document.querySelector('main'),
     save: query<HTMLButtonElement>('[data-action="save"]'),
     selection: query<HTMLOutputElement>('[data-role="draft-selection"]'),
-    stage: query<HTMLButtonElement>('[data-action="stage"]'),
     status: query<HTMLElement>('[data-role="status"]'),
     title: query<HTMLOutputElement>('[data-role="draft-title"]'),
     url: query<HTMLOutputElement>('[data-role="draft-url"]'),

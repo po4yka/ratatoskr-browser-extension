@@ -15,15 +15,15 @@ interface CaptureDraft {
 interface DraftState {
   readonly draft?: CaptureDraft;
   readonly message?: string;
-  readonly status: 'ready' | 'staged' | 'submitted' | 'error';
+  readonly status: 'ready' | 'queued' | 'submitted' | 'error';
 }
 
 interface DraftApi {
   createDraft(input: unknown): CaptureDraft;
   createReadyState(draft: CaptureDraft): DraftState;
   markDraftError(message: string): DraftState;
+  markDraftQueued(state: DraftState): DraftState;
   markDraftSubmitted(state: DraftState): DraftState;
-  stageDraft(state: DraftState): DraftState;
 }
 
 const sampleTab = {
@@ -82,14 +82,15 @@ describe('capture drafts', () => {
     });
   });
 
-  it('transitions a staged draft through ready, staged, submitted, and error', async () => {
-    const { createDraft, createReadyState, markDraftError, markDraftSubmitted, stageDraft } = await loadDraftApi();
+  it('transitions a draft through ready, queued, submitted, and error', async () => {
+    const { createDraft, createReadyState, markDraftError, markDraftQueued, markDraftSubmitted } = await loadDraftApi();
     const ready = createReadyState(createDraft({ entryPoint: 'popup', tab: sampleTab }));
 
     expect(ready.status).toBe('ready');
-    const staged = stageDraft(ready);
-    expect(staged.status).toBe('staged');
-    expect(markDraftSubmitted(staged).status).toBe('submitted');
+    const queued = markDraftQueued(ready);
+    expect(queued.status).toBe('queued');
+    expect(markDraftQueued(queued).status).toBe('error');
+    expect(markDraftSubmitted(queued).status).toBe('submitted');
     expect(markDraftError('The active page cannot be captured.')).toEqual({
       message: 'The active page cannot be captured.',
       status: 'error',

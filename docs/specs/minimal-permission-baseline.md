@@ -5,7 +5,7 @@ The browser permissions that the extension requests, and the rule for adding one
 ## Baseline
 
 - The manifest requests exactly `activeTab`, `alarms`, `contextMenus`, `scripting` and `storage`.
-- `alarms` wakes the worker for three things: a due retry of a capture that the user staged, the removal of old queue entries, and the removal of a menu result from the toolbar button. No alarm starts page access.
+- `alarms` wakes the worker for three things: a due retry of a capture that the user saved, the removal of old queue entries, and the removal of a menu result from the toolbar button. No alarm starts page access.
 - `scripting` runs one packaged function, once, when the user opens the popup on an Instagram or Threads post. See [post-text-capture.md](post-text-capture.md).
 - There are no persistent host permissions, no optional API permissions and no static content scripts.
 - The only host pattern is the optional `https://*/*`. The options page uses it to ask for the one exact Ratatoskr origin that the user pairs with.

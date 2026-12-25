@@ -32,7 +32,7 @@ Line breaks and the words of links stay. The text of buttons, scripts and styles
 | The address of the tab is no longer the URL of the draft | no | says to open the popup again |
 
 - The popup shows the text as text, before anything is sent, and says that it goes to the server of the user. The box “Send this text” is set at first.
-- The stage button already queues the capture, so it fixes the choice for this popup. A later save in the same popup uses the same choice.
+- The save fixes the choice for this popup. A retry in the same popup uses the same choice.
 - The popup checks the type, the size and the address of the answer. An answer of another shape counts as no text.
 
 ## Context menu

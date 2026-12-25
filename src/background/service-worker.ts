@@ -13,7 +13,6 @@ import { isArticleSubmissionCandidate, handleArticleSubmissionMessage } from '..
 import { isCaptureStatusCandidate, handleCaptureStatusMessage, type CaptureOperationStatus, type CaptureStatusReply } from '../protocol/capture-status';
 import { isQueueInspectionCandidate, handleQueueInspectionMessage } from '../protocol/queue-inspection';
 import { handleWorkerMessage } from '../protocol/messages';
-import { isPopupStageDraftMessage } from '../protocol/validation';
 import { captureFromMenu, registerMenuFeedbackAlarm } from './menu-feedback';
 import { createGithubRuntime } from './github-runtime';
 import { browserContextMenus } from './browser-context-menus';
@@ -82,24 +81,7 @@ function handleRuntimeMessage(args: RuntimeMessageArgs): boolean {
     void optionsRuntime.handle(message, context).then(sendResponse).catch(() => sendResponse(queueUnavailable()));
     return true;
   }
-  return respondToWorkerMessage({ context, message, sendResponse });
-}
-
-function respondToWorkerMessage(options: { readonly context: { readonly extensionId: string; readonly sender: chrome.runtime.MessageSender }; readonly message: unknown; readonly sendResponse: (response?: unknown) => void }): boolean {
-  const { context, message, sendResponse } = options;
-  const reply = handleWorkerMessage(message, context);
-  if (reply.type === 'capture-draft.staged' && isPopupStageDraftMessage(message)) {
-    if (message.draft.github !== undefined) {
-      sendResponse(reply);
-      return false;
-    }
-    void queue.enqueue(message.draft).then(() => {
-      sendResponse(reply);
-      void processQueueAndRecover();
-    }).catch(() => sendResponse(queueUnavailable()));
-    return true;
-  }
-  sendResponse(reply);
+  sendResponse(handleWorkerMessage(message, context));
   return false;
 }
 

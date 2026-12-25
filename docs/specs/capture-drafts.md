@@ -4,7 +4,7 @@ How an explicit action on a page, a link or a selection becomes a draft, and wha
 
 ## Entry points
 
-A draft exists only after the user opens the popup and stages, or chooses a context-menu command.
+A draft exists only after the user opens the popup, or chooses a context-menu command.
 
 | Entry point | Kind | Content |
 |---|---|---|
@@ -44,24 +44,27 @@ Tests: `tests/capture-drafts.test.ts`, `tests/context-menu.test.ts`, `tests/menu
 
 | State | Meaning |
 |---|---|
-| `ready` | the draft is built, and not staged |
-| `staged` | the explicit stage action succeeded; this says nothing about Ratatoskr accepting it |
+| `ready` | the draft is built, and nothing is stored or sent |
 | `queued` | an explicit save stored the draft in the local queue; this says nothing about extraction or analysis |
 | `submitted` | Platform accepted it; only a delivery integration that reports the acceptance may set this |
-| `error` | building, staging or delivery failed; the message tells the user what to do, and no draft is staged |
+| `error` | building the draft or storing it failed; the message tells the user what to do |
 
-- A staged or queued draft is never shown as submitted or complete. The queued state of a quick save stays separate from the operation progress of a tracked save.
+- A ready or queued draft is never shown as submitted or complete. The queued state of a quick save stays separate from the operation progress of a tracked save.
 - No surface sets `submitted` today. The popup stays at `queued`, and a tracked save shows its progress in the operation panel.
 
-## Staging also queues
+## One popup makes one capture
 
-- When the worker stages a draft from the popup or from a context menu, it also puts the draft in the queue as a quick save. The save button then adds a second, separate capture.
-- The worker does not queue a GitHub repository draft. See [github-repository-actions.md](github-repository-actions.md).
+- The popup has one save button. The first save stores one capture with the chosen mode; nothing is stored or sent before it. After the save the button and the choice of the mode are off, so a second click or the Enter key makes no second capture.
+- A retry after a failed operation is a new capture with a new ID and a new idempotency key.
+- The save is off for a GitHub repository. Its actions are available as soon as the preview is there, and each needs its own click or confirmation. The worker refuses a repository draft in a save. See [github-repository-actions.md](github-repository-actions.md).
+- A context-menu command stores one capture as a quick save.
+
+Tests: `tests/popup-one-capture.test.ts`.
 
 ## Popup
 
 - The popup reads only the active tab, through the explicit popup action. It shows the title and the URL of the draft, and on an Instagram or Threads post the text that a save sends.
-- The stage action is reachable and usable with the keyboard, and assistive technology hears the state.
+- The save action is reachable and usable with the keyboard, and assistive technology hears the state.
 - When the browser gives no usable active tab, the popup shows the error state. It does not ask for more permissions.
 
 Tests: `tests/popup-markup.test.ts`.

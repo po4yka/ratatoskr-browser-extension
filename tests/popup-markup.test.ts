@@ -6,14 +6,14 @@ function loadPopupMarkup(): string {
 }
 
 describe('popup markup', () => {
-  it('provides keyboard-operable staging, explicit save modes, and a tracked operation panel', () => {
+  it('provides a keyboard-operable save, explicit save modes, and a tracked operation panel', () => {
     const markup = loadPopupMarkup();
 
     expect(markup).toContain('data-role="capture-form"');
     expect(markup).toContain('data-role="draft-url"');
     expect(markup).toContain('data-role="draft-title"');
     expect(markup).toContain('data-role="draft-selection"');
-    expect(markup).toContain('data-action="stage"');
+    expect(markup).toMatch(/data-action="save"[^>]*type="submit"/);
     expect(markup).toContain('data-role="capture-mode"');
     expect(markup).toContain('name="capture-mode" type="radio" value="quick"');
     expect(markup).toContain('name="capture-mode" type="radio" value="tracked"');

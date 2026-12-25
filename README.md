@@ -276,7 +276,7 @@ The currently audited manifest baseline and excluded grants are in
 
 ## Operation progress
 
-After a user stages a draft, the popup offers two explicit modes:
+The popup offers two explicit modes for its one save:
 
 - **Quick save** durably queues the URL for idempotent Platform delivery and returns immediately;
   it does not wait for extraction or analysis.

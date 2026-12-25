@@ -1,5 +1,4 @@
-import type { CaptureDraft } from '../capture/draft';
-import { hasOnlyKeys, isContentContextMessage, isPopupStageDraftMessage, isProtocolError, isRecord, type UnknownRecord } from './validation';
+import { hasOnlyKeys, isContentContextMessage, isRecord, type UnknownRecord } from './validation';
 
 export const PROTOCOL_VERSION = 1 as const;
 
@@ -9,28 +8,15 @@ export interface ContentContext {
   readonly url: string;
 }
 
-export interface PopupStageDraftMessage {
-  readonly draft: CaptureDraft;
-  readonly protocolVersion: typeof PROTOCOL_VERSION;
-  readonly type: 'popup.stage-draft';
-}
-
 export interface ContentContextMessage {
   readonly context: ContentContext;
   readonly protocolVersion: typeof PROTOCOL_VERSION;
   readonly type: 'content-context';
 }
 
-export type WorkerIncomingMessage = PopupStageDraftMessage | ContentContextMessage;
-
 export interface ContentContextRequest {
   readonly protocolVersion: typeof PROTOCOL_VERSION;
   readonly type: 'content-context.request';
-}
-
-export interface CaptureDraftStaged {
-  readonly protocolVersion: typeof PROTOCOL_VERSION;
-  readonly type: 'capture-draft.staged';
 }
 
 export interface ContentContextAccepted {
@@ -46,17 +32,13 @@ export interface ProtocolError {
   readonly type: 'protocol.error';
 }
 
-export type WorkerReply = CaptureDraftStaged | ContentContextAccepted | ProtocolError;
+export type WorkerReply = ContentContextAccepted | ProtocolError;
 export type ContentScriptReply = ContentContextMessage | ProtocolError;
 
 export interface RuntimeSender {
   readonly id?: string | undefined;
   readonly tab?: { readonly id?: number | undefined } | undefined;
   readonly url?: string | undefined;
-}
-
-export function createPopupStageMessage(draft: CaptureDraft): PopupStageDraftMessage {
-  return { draft, protocolVersion: PROTOCOL_VERSION, type: 'popup.stage-draft' };
 }
 
 export function createContentContextMessage(context: ContentContext): ContentContextMessage {
@@ -73,18 +55,12 @@ export function handleWorkerMessage(rawMessage: unknown, context: WorkerMessageC
     return protocolError(decoded.code);
   }
 
-  if (!isExpectedSender(decoded.value, context)) {
+  // Only a content script sends this message, and its sender has a tab.
+  if (context.sender.id !== context.extensionId || context.sender.tab?.id === undefined) {
     return protocolError('unexpected-sender');
   }
 
-  switch (decoded.value.type) {
-    case 'content-context':
-      return { protocolVersion: PROTOCOL_VERSION, type: 'content-context.accepted' };
-    case 'popup.stage-draft':
-      return { protocolVersion: PROTOCOL_VERSION, type: 'capture-draft.staged' };
-    default:
-      return assertNever(decoded.value);
-  }
+  return { protocolVersion: PROTOCOL_VERSION, type: 'content-context.accepted' };
 }
 
 export function decodeContentScriptRequest(rawMessage: unknown): ContentContextRequest | ProtocolError {
@@ -98,27 +74,11 @@ export function decodeContentScriptRequest(rawMessage: unknown): ContentContextR
   return { protocolVersion: PROTOCOL_VERSION, type: 'content-context.request' };
 }
 
-export function decodePopupReply(rawMessage: unknown): CaptureDraftStaged | ProtocolError {
-  const reply = decodeWorkerReply(rawMessage);
-  if (!reply.ok) {
-    return protocolError(reply.code);
-  }
-  switch (reply.value.type) {
-    case 'capture-draft.staged':
-    case 'protocol.error':
-      return reply.value;
-    case 'content-context.accepted':
-      return protocolError('invalid-message');
-    default:
-      return assertNever(reply.value);
-  }
-}
-
 export function assertNever(value: never): never {
   throw new Error(`Unhandled protocol message: ${JSON.stringify(value)}`);
 }
 
-function decodeWorkerIncomingMessage(rawMessage: unknown): DecodeResult<WorkerIncomingMessage> {
+function decodeWorkerIncomingMessage(rawMessage: unknown): DecodeResult<ContentContextMessage> {
   const header = decodeHeader(rawMessage);
   if (!header.ok) {
     return header;
@@ -127,32 +87,8 @@ function decodeWorkerIncomingMessage(rawMessage: unknown): DecodeResult<WorkerIn
   switch (header.value.type) {
     case 'content-context':
       return isContentContextMessage(header.value.record) ? success(header.value.record) : failure('invalid-message');
-    case 'popup.stage-draft':
-      return isPopupStageDraftMessage(header.value.record) ? success(header.value.record) : failure('invalid-message');
     case 'device.credentials.read':
       return failure('credential-access-denied');
-    default:
-      return failure('unknown-message');
-  }
-}
-
-function decodeWorkerReply(rawMessage: unknown): DecodeResult<WorkerReply> {
-  const header = decodeHeader(rawMessage);
-  if (!header.ok) {
-    return header;
-  }
-
-  switch (header.value.type) {
-    case 'capture-draft.staged':
-      return hasOnlyKeys(header.value.record, ['protocolVersion', 'type'])
-        ? success({ protocolVersion: PROTOCOL_VERSION, type: 'capture-draft.staged' })
-        : failure('invalid-message');
-    case 'content-context.accepted':
-      return hasOnlyKeys(header.value.record, ['protocolVersion', 'type'])
-        ? success({ protocolVersion: PROTOCOL_VERSION, type: 'content-context.accepted' })
-        : failure('invalid-message');
-    case 'protocol.error':
-      return isProtocolError(header.value.record) ? success(header.value.record) : failure('invalid-message');
     default:
       return failure('unknown-message');
   }
@@ -169,15 +105,6 @@ function decodeHeader(rawMessage: unknown): DecodeResult<{ readonly record: Unkn
     return failure('invalid-message');
   }
   return success({ record: rawMessage, type: rawMessage.type });
-}
-
-function isExpectedSender(message: WorkerIncomingMessage, context: WorkerMessageContext): boolean {
-  if (context.sender.id !== context.extensionId) {
-    return false;
-  }
-  return message.type === 'content-context'
-    ? context.sender.tab?.id !== undefined
-    : context.sender.tab === undefined;
 }
 
 function protocolError(code: ProtocolErrorCode): ProtocolError {

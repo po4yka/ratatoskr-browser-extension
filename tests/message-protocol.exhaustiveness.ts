@@ -1,11 +1,11 @@
-import { assertNever, type WorkerIncomingMessage } from '../src/protocol/messages';
+import { assertNever, type ContentScriptReply } from '../src/protocol/messages';
 
-export function handleEveryWorkerMessage(message: WorkerIncomingMessage): string {
+export function handleEveryContentScriptReply(message: ContentScriptReply): string {
   switch (message.type) {
     case 'content-context':
       return message.context.url;
-    case 'popup.stage-draft':
-      return message.draft.url;
+    case 'protocol.error':
+      return message.code;
     default:
       return assertNever(message);
   }
