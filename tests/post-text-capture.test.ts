@@ -21,10 +21,10 @@ function postDraft(text: string, url = threadsUrl): CaptureDraft {
 
 function queueWith(outcome: SubmitOutcome) {
   const sent: CaptureDraft[] = [];
-  const state: { stored: unknown } = { stored: { items: [] } };
+  const state: { now: number; stored: unknown } = { now, stored: { items: [] } };
   const queue = createQueue({
     createAttemptId: () => 'attempt', createCaptureId: () => 'capture', createIdempotencyKey: () => 'key',
-    now: () => Date.now(), random: () => 0,
+    now: () => state.now, random: () => 0,
     store: { load: async () => structuredClone(state.stored), save: async (value) => { state.stored = structuredClone(value); } },
     submit: async ({ draft }) => { sent.push(draft); return outcome; },
   });
@@ -144,7 +144,7 @@ describe('the text in the queue', () => {
 
     const restarted = queueWith({ operationId: 'op', type: 'accepted' });
     restarted.state.stored = state.stored;
-    vi.setSystemTime(now + 60_000);
+    restarted.state.now = now + 60_000;
     await restarted.queue.processDue();
     expect([...sent, ...restarted.sent].map((draft) => draft.social?.text)).toEqual(['Waiting text', 'Waiting text']);
     expect(JSON.stringify(restarted.state.stored)).not.toContain('Waiting text');
@@ -160,7 +160,7 @@ describe('the text in the queue', () => {
 
     const old = queueWith({ type: 'retryable' });
     await old.queue.enqueue(postDraft('Old text'));
-    vi.setSystemTime(now + 30 * 24 * 60 * 60 * 1_000);
+    old.state.now = now + 30 * 24 * 60 * 60 * 1_000;
     await old.queue.processDue();
     expect(old.state.stored).toMatchObject({ items: [{ terminalReason: 'retention-expired' }] });
     expect(JSON.stringify(old.state.stored)).not.toContain('Old text');
