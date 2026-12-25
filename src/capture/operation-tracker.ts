@@ -1,4 +1,4 @@
-import type { OperationSnapshot } from './platform-client';
+import { PlatformCaptureError, type OperationSnapshot } from './platform-client';
 
 export interface OperationTracker {
   items(): Promise<readonly TrackedOperation[]>;
@@ -15,6 +15,8 @@ export interface AcceptedQueueItem {
 
 export interface TrackedOperation {
   readonly captureId: string;
+  /** Platform did not find the operation at the last request. The snapshot is the last one that it gave. */
+  readonly missing?: true;
   readonly snapshot: OperationSnapshot;
 }
 
@@ -26,6 +28,8 @@ export interface OperationTrackerStore {
 interface OperationReader {
   readOperation(request: { readonly operationId: string }): Promise<OperationSnapshot>;
 }
+
+type Answer = OperationSnapshot | 'missing';
 
 export function createOperationTracker(options: { readonly client: OperationReader; readonly store: OperationTrackerStore }): OperationTracker {
   return new PersistedOperationTracker(options);
@@ -60,19 +64,27 @@ class PersistedOperationTracker implements OperationTracker {
     });
   }
 
+  /** Each answer counts for its own capture. A failed read is reported after the other answers are stored. */
   async poll(): Promise<void> {
     const open = (await this.items()).filter((item) => !isTerminal(item.snapshot.status));
-    const answers = await Promise.all(open.map(async (asked) => ({
-      answer: await this.options.client.readOperation({ operationId: asked.snapshot.operationId }),
-      asked,
-    })));
-    if (answers.length === 0) return;
+    if (open.length === 0) return;
+    const reads = await Promise.allSettled(open.map(async (asked) => ({ answer: await this.read(asked.snapshot.operationId), asked })));
+    const answers = reads.flatMap((read) => read.status === 'fulfilled' ? [read.value] : []);
     await this.update((stored) => stored.map((item) => {
       const read = answers.find(({ asked }) => asked.captureId === item.captureId);
-      return read !== undefined && isLater(read.answer, { asked: read.asked.snapshot, stored: item.snapshot })
-        ? { ...item, snapshot: read.answer }
-        : item;
+      return read === undefined ? item : applyAnswer(item, read);
     }));
+    const failures = reads.flatMap((read) => read.status === 'rejected' ? [read.reason as unknown] : []);
+    if (failures.length > 0) throw failures.find((failure) => hasKind(failure, 'authentication-required')) ?? failures[0];
+  }
+
+  private async read(operationId: string): Promise<Answer> {
+    try {
+      return await this.options.client.readOperation({ operationId });
+    } catch (error) {
+      if (hasKind(error, 'not-found')) return 'missing';
+      throw error;
+    }
   }
 
   async items(): Promise<readonly TrackedOperation[]> {
@@ -90,6 +102,16 @@ class PersistedOperationTracker implements OperationTracker {
     this.writes = write.catch(() => undefined);
     return write;
   }
+}
+
+function applyAnswer(item: TrackedOperation, read: { readonly answer: Answer; readonly asked: TrackedOperation }): TrackedOperation {
+  const before = { asked: read.asked.snapshot, stored: item.snapshot };
+  if (read.answer === 'missing') return isLater(item.snapshot, before) ? { ...item, missing: true } : item;
+  return isLater(read.answer, before) ? { captureId: item.captureId, snapshot: read.answer } : item;
+}
+
+function hasKind(error: unknown, kind: PlatformCaptureError['kind']): boolean {
+  return error instanceof PlatformCaptureError && error.kind === kind;
 }
 
 /**

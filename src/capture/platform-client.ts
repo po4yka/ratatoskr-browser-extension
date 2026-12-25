@@ -47,7 +47,7 @@ export interface AuthorizedOperationRequest {
 }
 
 export class PlatformCaptureError extends Error {
-  constructor(readonly kind: 'authentication-required' | 'permanent' | 'retryable') {
+  constructor(readonly kind: 'authentication-required' | 'not-found' | 'permanent' | 'retryable') {
     super('Platform capture request failed.');
   }
 }
@@ -183,6 +183,7 @@ function socialOutcome(snapshot: {
 }
 
 function failure(status: number): PlatformCaptureError {
+  if (status === 404) return new PlatformCaptureError('not-found');
   return new PlatformCaptureError(status === 401 ? 'authentication-required' : status >= 500 || status === 429 ? 'retryable' : 'permanent');
 }
 

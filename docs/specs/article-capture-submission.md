@@ -26,9 +26,11 @@ Every request goes to the paired HTTPS origin, and a redirect is an error.
 - After a worker restart, polling continues from the stored operation ID.
 - Nothing replaces a stored terminal snapshot. Otherwise the answer with the newer `status_changed_at` wins, and an older one is dropped.
 - Platform keeps `status_changed_at` when only the stage or the percentage changes. An answer with the same time is taken only when the stored snapshot is still the one that was there before the request was sent, because then Platform read it later. When two requests overlap, the first stored answer stays, and the next request brings the current one.
+- Each answer counts for its own capture. A failed read leaves its capture as it was, and the poll still stores the other answers. The next poll asks again.
+- When Platform answers `404` with a JSON body, the operation is not there, or it belongs to another user. The popup then says that Platform does not find the operation, and names the last status as the last known one. It offers no retry, because Platform did not end the operation. The extension keeps asking, and the note goes away when Platform finds the operation again. A `404` page of a proxy is an ordinary failed read.
 - The popup shows Platform's own status, stage and progress. It invents no stage names.
 
-Tests: `tests/article-submission-protocol.test.ts`, `tests/article-submission-state.test.ts`, `tests/platform-capture-client.test.ts`, `tests/tracked-queue.test.ts`, `tests/operation-tracker.test.ts`, `tests/operation-progress.test.ts`.
+Tests: `tests/article-submission-protocol.test.ts`, `tests/article-submission-state.test.ts`, `tests/platform-capture-client.test.ts`, `tests/tracked-queue.test.ts`, `tests/operation-tracker.test.ts`, `tests/operation-progress.test.ts`, `tests/operation-poll-isolation.test.ts`, `tests/operation-missing-status.test.ts`.
 
 ## Terminal results
 

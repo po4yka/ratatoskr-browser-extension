@@ -2,7 +2,7 @@ import { createCaptureMenuEntries, listenForCaptureMenus } from './context-menu'
 import { createChromeCredentialStore } from '../auth/credential-store';
 import { createAuthorizedQueueSubmitter, createCredentialBoundary } from '../auth/authorization';
 import { createPlatformIdentityClient } from '../auth/platform-identity';
-import { createOperationTracker, readerDeepLink } from '../capture/operation-tracker';
+import { createOperationTracker, readerDeepLink, type TrackedOperation } from '../capture/operation-tracker';
 import { ChromeOperationTrackerStore } from '../capture/operation-storage';
 import { createPlatformCaptureClient, PlatformCaptureError } from '../capture/platform-client';
 import { ChromeQueueAlarm, registerQueueAlarm } from '../queue/alarm';
@@ -171,7 +171,7 @@ async function readCaptureStatus(captureId: string): Promise<CaptureStatusReply 
     return undefined;
   }
   const tracked = (await tracker.items()).find((candidate) => candidate.captureId === captureId);
-  const operation = tracked === undefined ? undefined : await operationStatus(tracked.snapshot);
+  const operation = tracked === undefined ? undefined : await operationStatus(tracked);
   return {
     captureId,
     mode: item.mode ?? 'quick',
@@ -182,9 +182,10 @@ async function readCaptureStatus(captureId: string): Promise<CaptureStatusReply 
   };
 }
 
-async function operationStatus(snapshot: Awaited<ReturnType<typeof tracker.items>>[number]['snapshot']): Promise<CaptureOperationStatus> {
+async function operationStatus({ missing, snapshot }: TrackedOperation): Promise<CaptureOperationStatus> {
   const readerLink = readerDeepLink(await authorization.endpoint(), snapshot);
   return {
+    ...(missing === undefined ? {} : { missing }),
     ...(snapshot.progressPercent === undefined ? {} : { progressPercent: snapshot.progressPercent }),
     ...(readerLink === undefined ? {} : { readerLink }),
     retryable: snapshot.retryable,

@@ -130,6 +130,10 @@
   "githubReasonNotApplicable": { "message": " — not applicable" },
   "githubReasonPrerequisiteFailed": { "message": " — prerequisite failed" },
   "operationWaiting": { "message": "Waiting for Platform acceptance…" },
+  "operationMissing": {
+    "message": "Platform does not find this operation. Last known status: $STATUS$",
+    "placeholders": { "status": { "content": "$1" } }
+  },
   "operationPartialSocial": { "message": "Partial result: social post preserved; linked article extraction failed." },
   "operationSocialUnavailable": {
     "message": "Source unavailable: $REASON$$GUIDANCE$",

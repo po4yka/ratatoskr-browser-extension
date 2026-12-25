@@ -19,6 +19,7 @@ export interface CaptureStatusReply {
 }
 
 export interface CaptureOperationStatus {
+  readonly missing?: true;
   readonly progressPercent?: number;
   readonly readerLink?: string;
   readonly retryable: boolean;
@@ -78,12 +79,13 @@ function isOperationStatus(value: unknown): value is CaptureOperationStatus {
 }
 
 function hasOperationHeader(value: Record<string, unknown>): boolean {
-  return Object.keys(value).every((key) => ['progressPercent', 'readerLink', 'retryable', 'socialOutcome', 'stage', 'status', 'warningCount'].includes(key))
+  return Object.keys(value).every((key) => ['missing', 'progressPercent', 'readerLink', 'retryable', 'socialOutcome', 'stage', 'status', 'warningCount'].includes(key))
     && typeof value.retryable === 'boolean' && isOperationState(value.status);
 }
 
 function hasOptionalOperationFields(value: Record<string, unknown>): boolean {
   return [
+    optional(value.missing, (candidate) => candidate === true),
     optional(value.progressPercent, isNumber),
     optional(value.readerLink, isString),
     optional(value.stage, isString),
