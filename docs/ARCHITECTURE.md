@@ -99,7 +99,11 @@ No workflow relies on the worker staying alive continuously.
 
 ### 4.3. Content script
 
-A content script is optional and narrowly scoped. It may collect:
+No content script is registered. The popup injects one packaged function, through `activeTab` and
+`scripting`, when the user opens it on an Instagram or Threads post. It returns the text of that post or
+the selection, as [the spec](specs/post-text-capture.md) says.
+
+A future content script is optional and narrowly scoped. It may collect:
 
 - canonical URL candidate;
 - document title;
@@ -178,7 +182,8 @@ For X, Instagram, or Threads URLs, the extension sends:
 - provider classification;
 - canonical URL candidate;
 - explicit user capture time;
-- optional selected text/note;
+- optional note;
+- for Instagram and Threads, the text of the post that the user saw in the popup or selected;
 - acquisition source = BrowserExtension.
 
 It does not read native bookmark lists or provider sessions. X authoritative bookmark synchronization remains in `ratatoskr-x`; Instagram/Threads captures remain explicit non-authoritative saves.
@@ -245,11 +250,11 @@ The extension sends only what is required:
 
 It does not send:
 
-- all page HTML;
+- page HTML;
 - browsing history;
 - cookies/local storage;
 - hidden form values;
-- unrelated DOM text;
+- DOM text other than the text of an open Instagram or Threads post that the user can leave out;
 - provider API responses;
 - screenshots unless the user invokes an explicit future feature.
 

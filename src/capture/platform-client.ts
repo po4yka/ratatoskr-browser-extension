@@ -90,6 +90,7 @@ function socialBody(social: SocialCaptureProvenance | undefined): Record<string,
       captured_at: capturedAt,
       provider: social.provider,
       saved_authority: social.savedAuthority,
+      ...(social.text === undefined ? {} : { text: social.text }),
     },
   };
 }

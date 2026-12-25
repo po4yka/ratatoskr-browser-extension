@@ -54,7 +54,8 @@ Routing is performed through `ratatoskr-platform`; the extension never connects 
 ## Explicit capture model
 
 The extension sends only data the user deliberately chooses. `POST /v1/captures` takes the URL with
-an `Idempotency-Key` header, and a social permalink adds its provenance:
+an `Idempotency-Key` header, and a social permalink adds its provenance. For an Instagram or Threads
+post, `social` can also hold `text`, the text of the post that the user saw in the popup or selected:
 
 ```json
 {
@@ -84,7 +85,7 @@ ratatoskr-browser-extension/
 │   ├── capture/      # drafts, Platform client, operation tracking
 │   ├── github/       # repository preview and actions
 │   ├── queue/        # durable queue and retry alarm
-│   ├── content/      # message handler; no content script is registered
+│   ├── content/      # reader of a post text, and message handler; no content script is registered
 │   ├── i18n/ and _locales/
 │   └── ui/
 ├── tests/
@@ -100,14 +101,16 @@ One source tree builds a Chromium and a Firefox Manifest V3 target from the same
 
 ### Toolbar popup
 
-The popup shows the title, the URL and the selection state of the draft, the quick or tracked mode,
+The popup shows the title and the URL of the draft, the text of an Instagram or Threads post with the
+choice to leave it out, the quick or tracked mode,
 the save action, the GitHub preview for a recognized repository, the operation status, a retry when
 Platform allows one, and the reader link after success.
 
 ### Context menu
 
 The extension requests `activeTab` for the explicit popup/current-page action and
-`contextMenus` for the explicit commands below. It does not request host permissions,
+`contextMenus` for the explicit commands below. `scripting` reads the text of an Instagram or Threads
+post when the user opens the popup on it. It does not request host permissions,
 history, cookies, or web-request access.
 
 Available commands:
@@ -129,7 +132,9 @@ Not built. A configurable shortcut may open the capture popup. It must not submi
 ## URL and page metadata
 
 The extension reads the URL and the title of the current tab, the target of a chosen link, and the
-selected text of the selection command. It reads no other page content.
+selected text of the selection command. When the user opens the popup on the permalink of an Instagram
+or Threads post, it also reads the text of that post, or the text that the user selected there. It reads
+no other page content. [The spec](docs/specs/post-text-capture.md) has the rules.
 
 This metadata is not treated as the authoritative extracted document. `ratatoskr-extractor` performs safe retrieval, canonical parsing, provenance, and quality validation on the server side.
 
@@ -160,7 +165,9 @@ A permalink is routed to a provider only when its path matches the grammar that 
 
 The X pattern is stricter than the X service on purpose (the service admits any handle and `statuses`); the extension's job is not to promise a lane for an input the lane refuses.
 
-The extension does not read provider cookies, storage, DOM, hidden APIs, or native Saved/bookmark state.
+The extension does not read provider cookies, storage, hidden APIs, or native Saved/bookmark state. The
+text of an open Instagram or Threads post is the only page content that it reads, as
+[post-text-capture](docs/specs/post-text-capture.md) says. It reads no text of an X post.
 
 For X, the official connector remains authoritative for bookmark synchronization. An explicit extension capture can coexist with a native X bookmark but preserves its own provenance.
 
@@ -228,12 +235,12 @@ Provider tokens are never delivered to the extension.
 Captures may occur while the local deployment is unavailable. The extension retains a bounded local queue containing:
 
 - capture ID and idempotency key;
-- the draft: URL, title, source page, and selected text of a selection capture;
+- the draft: URL, title, source page, the selected text of a selection capture, and the text of a post;
 - created time;
 - delivery mode, attempt count, next retry and terminal reason;
 - the accepted operation ID.
 
-Queue entries are size-bounded and visible to the user, and an undelivered capture is never silently discarded. Entries are stored in extension-local storage without encryption. An accepted entry keeps its draft, the selected text included, for 24 hours and then leaves the queue, so delivered entries do not use up the 100 places. [The queue spec](docs/specs/durable-capture-queue.md) lists the limits. Large files are out of scope for the initial extension and should use the web or mobile upload flow.
+Queue entries are size-bounded and visible to the user, and an undelivered capture is never silently discarded. Entries are stored in extension-local storage without encryption. An accepted entry keeps its draft, the selected text included, for 24 hours and then leaves the queue, so delivered entries do not use up the 100 places. The text of a post leaves the entry earlier: on acceptance, or when nothing will send the capture again. [The queue spec](docs/specs/durable-capture-queue.md) lists the limits. Large files are out of scope for the initial extension and should use the web or mobile upload flow.
 
 ## Permissions policy
 
@@ -374,6 +381,7 @@ missing credential names; local packaging success is never reported as store sig
 Implementation-plan items 1–10 now have code and focused tests. The exact local product gate remains
 documented in `DEVELOPMENT.md`; publication and composed smoke evidence are recorded separately.
 
-These parts of the documents are not built: notes, tags and collections, submission of the selected
-text and the title (the queue keeps them, but Platform gets only the URL and the social provenance),
+These parts of the documents are not built: notes, tags and collections, submission of the title and,
+outside an Instagram or Threads post, of the selected text (the queue keeps them, but Platform does not
+get them),
 a keyboard shortcut, notifications, a badge for delivery results, and a registered content script.

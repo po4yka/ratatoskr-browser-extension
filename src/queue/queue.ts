@@ -1,4 +1,4 @@
-import type { CaptureDraft } from '../capture/draft';
+import { withoutPostText, type CaptureDraft } from '../capture/draft';
 import { assertCanEnqueue, expiredItem, retainedItems, seenItem, settledItem, terminalItem } from './retention';
 import { presentQueueItem, replaceQueueItem } from './items';
 import { nextWakeAt, retryDelay } from './schedule';
@@ -187,7 +187,8 @@ interface CompletionContext {
 }
 
 function completedItem(item: StoredQueueItem, context: CompletionContext): StoredQueueItem {
-  const settled = { ...settledItem(item), settledAt: context.now };
+  // Nothing sends a settled capture again, so the text of a post leaves with the last attempt.
+  const settled = { ...settledItem(item), draft: withoutPostText(item.draft), settledAt: context.now };
   if (context.outcome.type === 'accepted') {
     return { ...settled, attemptCount: item.attemptCount + 1, ...(context.outcome.operationId === undefined ? {} : { operationId: context.outcome.operationId }), status: 'accepted' };
   }

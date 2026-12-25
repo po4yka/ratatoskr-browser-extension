@@ -21,6 +21,7 @@ export function browserContextMenus(): ContextMenusApi {
 
 function menuClickInfo(info: chrome.contextMenus.OnClickData): MenuClickInfo {
   return {
+    editable: info.editable,
     menuItemId: String(info.menuItemId),
     ...(info.linkUrl === undefined ? {} : { linkUrl: info.linkUrl }),
     ...(info.selectionText === undefined ? {} : { selectionText: info.selectionText }),

@@ -24,7 +24,7 @@ describe('manifest baseline', () => {
 
   it('requests only reviewed extension capabilities and optional HTTPS endpoint access', () => {
     const manifest = loadManifest();
-    expect(manifest['permissions']).toEqual(['activeTab', 'alarms', 'contextMenus', 'storage']);
+    expect(manifest['permissions']).toEqual(['activeTab', 'alarms', 'contextMenus', 'scripting', 'storage']);
     expect(manifest['host_permissions'] ?? []).toEqual([]);
     expect(manifest['optional_host_permissions']).toEqual(['https://*/*']);
     expect(manifest['optional_permissions'] ?? []).toEqual([]);

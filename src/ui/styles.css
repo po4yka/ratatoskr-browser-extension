@@ -12,6 +12,8 @@ label { display: block; }
 input, button, select { font: inherit; min-height: 2.75rem; }
 :focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
 .danger { border-color: Mark; }
+.post-text { display: block; max-height: 12rem; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+[hidden] { display: none !important; }
 .warning { font-weight: 600; }
 dialog { max-width: 30rem; }
 

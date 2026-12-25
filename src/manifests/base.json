@@ -4,7 +4,7 @@
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "version": "0.1.0",
-  "permissions": ["activeTab", "alarms", "contextMenus", "storage"],
+  "permissions": ["activeTab", "alarms", "contextMenus", "scripting", "storage"],
   "host_permissions": [],
   "optional_permissions": [],
   "optional_host_permissions": ["https://*/*"],

@@ -103,7 +103,7 @@ limits are in `src/queue/queue.ts`. In addition:
 - Use stable local error classes, and tell the user what to do next.
 - Tell these cases apart: unsupported page, permission denied, disconnected device, offline, invalid
   endpoint, payload too large, and refusal by backend policy.
-- Do not show or log a raw backend or provider error, a secret or a full selected text.
+- Do not show or log a raw backend or provider error, a secret, a full selected text or the text of a post.
 - Keep the queue item after a failure that can recover.
 
 ## Dependencies and packages

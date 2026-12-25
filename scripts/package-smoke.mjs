@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
-const expectedPermissions = ['activeTab', 'alarms', 'contextMenus', 'storage'];
+const expectedPermissions = ['activeTab', 'alarms', 'contextMenus', 'scripting', 'storage'];
 
 function parseArgs(args) {
   if (args.length !== 2 || args[0] !== '--release-dir' || args[1] === undefined) {

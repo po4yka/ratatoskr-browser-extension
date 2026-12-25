@@ -10,7 +10,7 @@ The user chooses `quick` or `tracked`; the default is `quick`. The popup starts 
 
 - **Queue:** the ID, delivery mode, state, attempt count, retry time and safe failure category of each item.
 - **Device:** paired or not, the Platform origin and the public device ID.
-- **Never:** capture URLs, titles, selections, notes, idempotency keys, credentials or raw backend errors.
+- **Never:** capture URLs, titles, selections, post texts, notes, idempotency keys, credentials or raw backend errors.
 
 Tests: `tests/options-state.test.ts`, `tests/options-queue.test.ts`.
 
@@ -38,6 +38,6 @@ Tests: `tests/clear-data.test.ts`.
 - By default it holds no endpoint and no captured URL.
 - The user can include URLs for one support session. The export is then marked as sensitive, and may add the Platform origin and the capture URLs, nothing else.
 - That choice is in memory only. After the page is reloaded or closed, the next export leaves the URLs out again.
-- Credentials, device secrets, refresh values, authorization headers, idempotency keys, titles, selections, notes, provider handles, raw errors and other user content can never be exported.
+- Credentials, device secrets, refresh values, authorization headers, idempotency keys, titles, selections, post texts, notes, provider handles, raw errors and other user content can never be exported.
 
 Tests: `tests/diagnostics-redaction.test.ts`.
