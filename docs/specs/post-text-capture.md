@@ -30,7 +30,7 @@ X serves two web clients at the same time since November 2026. The old one marks
 2. A quoted post is a part marked as `quoteTweet` or `embedded-tweet-frame`, a nested article, or an element other than a link with the role `link`. Nothing in it is read.
 3. The text is the first element with `data-testid="tweetText"`, or else the only `div` with `dir="auto"`, the class `whitespace-pre-wrap` and a `lang`. The body of a long X article is not read.
 4. The text needs a `lang`. X leaves it out when a translation takes the place of the text, so such a text counts as a translation. A translation under the text is left out.
-5. The text is cut when the post holds the control `tweet-text-show-more-link`, or when the text holds a button or a link to the post itself. **A cut text is never sent**, unlike on the other two sites: the X service keeps the text that it got and does not ask X again, so a part would stay for good.
+5. The text is cut when the post holds the control `tweet-text-show-more-link`, or when the text holds a button or a link to the post itself. **A cut text is never sent**, unlike on the other two sites: once the X service has a text, it does not read the post through the API of X, so nobody would see that something is missing. Only a later save with the whole text would replace the part.
 6. An emoji is an image there, and becomes its `alt`. A shortened link becomes the full address when the page holds it in hidden elements, and else the address that the link leads to. Line breaks and spaces stay.
 
 In doubt there is no text: no matching article, two ids in one post, or two articles with different texts.
