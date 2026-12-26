@@ -52,6 +52,20 @@ describe('one poll of several operations', () => {
     await expect(item('gone')).resolves.toEqual(before);
   });
 
+  it('keeps a capture bound to its requested operation when Platform returns a different ID', async () => {
+    const { answers, item, status, tracker } = await setup();
+    const before = await item('gone');
+    answers.gone = known('other', { status: 'succeeded', status_changed_at: '2026-12-25T10:01:00Z' });
+    answers.other = known('other', { status: 'succeeded', status_changed_at: '2026-12-25T10:01:00Z' });
+
+    await expect(tracker.poll()).rejects.toMatchObject({ kind: 'permanent' });
+    await expect(item('gone')).resolves.toEqual(before);
+    await expect(status('other')).resolves.toBe('succeeded');
+    answers.gone = known('gone', { status: 'succeeded', status_changed_at: '2026-12-25T10:02:00Z' });
+    await tracker.poll();
+    await expect(status('gone')).resolves.toBe('succeeded');
+  });
+
   it('passes a refused credential on, also after another failure', async () => {
     const { answers, tracker } = await setup();
     answers.gone = refused(503);
