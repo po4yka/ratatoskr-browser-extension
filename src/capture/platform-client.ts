@@ -102,7 +102,7 @@ async function readOperation(options: { readonly endpoint: string; readonly fetc
     path: `/v1/operations/${encodeURIComponent(request.operationId)}`,
   });
   const body: unknown = await response.json();
-  if (!response.ok || !isSnapshot(body)) {
+  if (!response.ok || !isSnapshot(body) || body.operation_id !== request.operationId) {
     throw failure(response.status);
   }
   return toSnapshot(body);
